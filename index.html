@@ -290,6 +290,9 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .vbox video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
 .vbox iframe,.vbox>div{width:100%;height:100%;border:0;display:block}
 .shield{position:absolute;inset:0;z-index:2}
+.shield.off{pointer-events:none}
+.taphint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;background:rgba(43,33,64,.85);color:#fff;border-radius:999px;padding:6px 16px;font:600 16px Fredoka,sans-serif;pointer-events:none;white-space:nowrap}
+.taphint[hidden]{display:none}
 .pcover{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#fff;background:#1b2340 center/cover no-repeat;padding:12px}
 .pcover.on{display:flex}
 .pcover::before{content:"";position:absolute;inset:0;background:rgba(27,35,64,.55)}
@@ -333,6 +336,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
   <div class="pwrap">
     <div id="vbox" class="vbox"></div>
     <div id="shield" class="shield" aria-hidden="true"></div>
+    <div id="taphint" class="taphint" hidden>Tocca il video per farlo partire</div>
     <div id="pcover" class="pcover"></div>
   </div>
   <div class="pui" id="pui">
@@ -647,7 +651,7 @@ $('#upnext').addEventListener('click',e=>{const b=e.target.closest('[data-v]');i
 let autoNext=LS.get('pp_autonext',true)!==false,cdT=null;
 function stopCd(){clearInterval(cdT);cdT=null}
 function playNext(v){stopCd();curV=v;$('#vtitle').textContent=v.t;drawUpNext();window.scrollTo({top:0,behavior:'smooth'});
- if(ytp&&ytp.loadVideoById&&!v.file){cover('loading');try{ytp.loadVideoById(v.id);return}catch(e){}}
+ if(ytp&&ytp.loadVideoById&&!v.file){cover('loading');started=false;try{ytp.loadVideoById(v.id);clearTimeout(handT);handT=setTimeout(()=>{if(!started)cover('start')},2500);return}catch(e){}}
  if(ytp&&ytp.load&&v.file){cover(null);ytp.load(v);return}
  openPlayer()}
 const IC_PLAY='<svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg>';
@@ -657,6 +661,9 @@ let ytp=null,ytQ=[],ptimer=null,playing=false;
 function loadYT(cb){if(window.YT&&YT.Player){cb();return}ytQ.push(cb);if(document.getElementById('ytapi'))return;const sc=document.createElement('script');sc.id='ytapi';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);window.onYouTubeIframeAPIReady=()=>{ytQ.splice(0).forEach(f=>f())}}
 const thumb=id=>{const d=DEMO.find(x=>x.id===id);return d?d.th:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`};
 function setPP(on){playing=on;const b=$('#pp');b.innerHTML=on?IC_PAUSE:IC_PLAY;b.setAttribute('aria-label',on?'Pausa':'Guarda')}
+let lastErr=0,started=false,handT=null;
+function handOff(){if(started||!ytp)return;cover(null);$('#shield').classList.add('off');$('#taphint').hidden=false}
+function guard(ms){clearTimeout(handT);started=false;handT=setTimeout(handOff,ms)}
 function cover(kind){const c=$('#pcover');if(!kind){c.classList.remove('on');c.innerHTML='';return}
  c.style.backgroundImage=(curV&&(curV.th||!framed)&&kind!=='error')?`url(${thumb(curV.id)})`:'none';
  let h='';
@@ -666,7 +673,7 @@ function cover(kind){const c=$('#pcover');if(!kind){c.classList.remove('on');c.i
  else if(kind==='next'){const n=queue()[0];h=`<p>Tra poco guardiamo:</p><div class="enext"><span class="eth" style="background-image:url(${thumb(n.id)})"></span><p style="font-size:18px;text-align:left">${esc(n.t)}</p><span class="cd" id="cd">5</span></div><div class="erow"><button class="ebtn go" data-act="next">▶ Guarda ora</button><button class="ebtn" data-act="stop">Basta così</button></div>`}
  else if(kind==='end'){const others=shuf(vids.filter(v=>v!==curV)).slice(0,2);
   h=`<p>Finito! Ti è piaciuto?</p><div class="erow"><button class="ebtn go" data-act="replay">↺ Rivedi</button><button class="ebtn" data-act="list">Altri video</button></div>`+(others.length?`<div class="ethumbs">${others.map(v=>`<button class="eth" data-act="v" data-id="${v.id}" aria-label="${esc(v.t)}" style="background-image:url(${thumb(v.id)})"></button>`).join('')}</div>`:'')}
- else if(kind==='error')h='<p>Questo video non si può guardare qui.<br>Chiedi a mamma o papà!</p><div class="erow"><button class="ebtn" data-act="list">Altri video</button></div>';
+ else if(kind==='error')h=`<p>Questo video non si può guardare qui.<br>Chiedi a mamma o papà!</p><div class="erow"><button class="ebtn" data-act="list">Altri video</button></div>${lastErr?`<p style="font-size:13px;opacity:.8">Codice ${lastErr}</p>`:''}`;
  else if(kind==='preview')h='<p>In questa anteprima i video non si aprono.<br>Provali dal sito su GitHub.</p>';
  c.innerHTML=h;c.classList.add('on')}
 function tick(){clearInterval(ptimer);ptimer=setInterval(()=>{try{const d=ytp.getDuration(),t=ytp.getCurrentTime();if(d>0)$('#pfill').style.width=Math.min(100,t/d*100)+'%'}catch(e){}},400)}
@@ -677,19 +684,20 @@ function demoPlayer(v){const el=document.createElement('video');el.setAttribute(
  el.src=v.file;$('#vbox').replaceChildren(el);
  return{load(v){el.src=v.file;const r=el.play();if(r&&r.catch)r.catch(()=>cover('start'))},playVideo(){const r=el.play();if(r&&r.catch)r.catch(()=>{})},pauseVideo(){el.pause()},seekTo(t){el.currentTime=t},getCurrentTime(){return el.currentTime},getDuration(){return el.duration||0},destroy(){try{el.pause();el.removeAttribute('src');el.load()}catch(e){}}}}
 function onState(e){const S=ST;
+ if(e.data===S.PLAYING||e.data===3){started=true;clearTimeout(handT);$('#shield').classList.remove('off');$('#taphint').hidden=true}
  if(e.data===S.PLAYING){cover(null);setPP(true);tick();if(fsOn)showUI()}
  else if(e.data===S.PAUSED){setPP(false);cover('pause');clearTimeout(uiT);$('#player').classList.add('ui')}
  else if(e.data===S.ENDED){setPP(false);clearTimeout(uiT);$('#player').classList.add('ui');clearInterval(ptimer);$('#pfill').style.width='100%';const n=queue()[0];if(autoNext&&n){cover('next');say(`Adesso guardiamo: ${n.t}`);let k=5;stopCd();cdT=setInterval(()=>{k--;const el=$('#cd');if(el)el.textContent=k;if(k<=0){stopCd();playNext(n)}},1000)}else{cover('end');say(`Finito! Ti è piaciuto, ${NSAY}?`)}}}
-function openPlayer(){closePlayer();$('#vtitle').textContent=curV.t;
+function openPlayer(){closePlayer();lastErr=0;started=false;clearTimeout(handT);$('#shield').classList.remove('off');$('#taphint').hidden=true;$('#vtitle').textContent=curV.t;
  drawUpNext();
  if(curV.file){ytp=demoPlayer(curV);cover('start');return}
  if(framed){cover('preview');return}
  cover('loading');$('#vbox').innerHTML='<div id="yt"></div>';const myV=curV;
  loadYT(()=>{if(curV!==myV||!$('#player').classList.contains('on'))return;
-  try{ytp=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:curV.id,playerVars:{controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,cc_load_policy:0,autoplay:0},events:{onReady:()=>cover('start'),onStateChange:onState,onError:()=>{setPP(false);cover('error')}}})}catch(err){cover('error')}});
+  try{ytp=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:curV.id,playerVars:{controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,cc_load_policy:0,autoplay:0,origin:location.origin},events:{onReady:()=>cover('start'),onStateChange:onState,onError:ev=>{lastErr=ev&&ev.data||0;clearTimeout(handT);$('#shield').classList.remove('off');$('#taphint').hidden=true;setPP(false);cover('error')}}})}catch(err){cover('error')}});
  setTimeout(()=>{if(curV===myV&&!ytp&&$('#player').classList.contains('on'))cover('error')},10000)}
 $('#pcover').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
- if(a==='play'&&ytp){try{ytp.playVideo()}catch(err){}}
+ if(a==='play'&&ytp){try{ytp.playVideo()}catch(err){}if(!curV.file)guard(1800)}
  else if(a==='replay'&&ytp){try{ytp.seekTo(0,true);ytp.playVideo()}catch(err){}}
  else if(a==='list')go('videos');
  else if(a==='v'){const v=vids.find(x=>x.id===b.dataset.id);if(v){say(v.t);playNext(v)}}
