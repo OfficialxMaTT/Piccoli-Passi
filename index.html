@@ -284,7 +284,10 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .pctl .nb.big{width:84px;height:84px}
 .pctl{gap:16px}
 #player.fs .pstage{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#player.fs .pwrap{flex:1;aspect-ratio:auto;border-radius:0;box-shadow:none}
+#player.fs .pwrap{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;box-shadow:none}
+#player.fs .pui{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:28px 0 calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.65));transition:opacity .3s,transform .3s}
+#player.fs:not(.ui) .pui{opacity:0;pointer-events:none;transform:translateY(24px)}
+#player.fs .pcover{padding-bottom:120px}
 #player.fs .pbar{margin:8px 20px 0;background:rgba(255,255,255,.2)}
 #player.fs .pctl{margin:8px 0 10px;gap:14px}
 #player.fs .pctl .nb{width:52px;height:52px;background:rgba(255,255,255,.9);box-shadow:none}
@@ -306,12 +309,14 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
     <div id="shield" class="shield" aria-hidden="true"></div>
     <div id="pcover" class="pcover"></div>
   </div>
+  <div class="pui" id="pui">
   <div class="pbar" aria-hidden="true"><i id="pfill"></i></div>
   <div class="pctl">
     <button id="back10" class="nb" aria-label="Indietro di 10 secondi"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 4v7h7"/></svg></button>
     <button id="pp" class="nb big dark" aria-label="Pausa"></button>
     <button id="fwd10" class="nb" aria-label="Avanti di 10 secondi"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
     <button id="fsb" class="nb" aria-label="Tutto schermo"></button>
+  </div>
   </div>
   </div>
   <h2 id="vtitle"></h2>
@@ -576,9 +581,9 @@ function demoPlayer(v){const el=document.createElement('video');el.setAttribute(
  el.src=v.file;$('#vbox').replaceChildren(el);
  return{playVideo(){const r=el.play();if(r&&r.catch)r.catch(()=>{})},pauseVideo(){el.pause()},seekTo(t){el.currentTime=t},getCurrentTime(){return el.currentTime},getDuration(){return el.duration||0},destroy(){try{el.pause();el.removeAttribute('src');el.load()}catch(e){}}}}
 function onState(e){const S=ST;
- if(e.data===S.PLAYING){cover(null);setPP(true);tick()}
- else if(e.data===S.PAUSED){setPP(false);cover('pause')}
- else if(e.data===S.ENDED){setPP(false);clearInterval(ptimer);$('#pfill').style.width='100%';cover('end');const p=praise();say(`Finito! Ti è piaciuto, ${NSAY}?`)}}
+ if(e.data===S.PLAYING){cover(null);setPP(true);tick();if(fsOn)showUI()}
+ else if(e.data===S.PAUSED){setPP(false);cover('pause');clearTimeout(uiT);$('#player').classList.add('ui')}
+ else if(e.data===S.ENDED){setPP(false);clearTimeout(uiT);$('#player').classList.add('ui');clearInterval(ptimer);$('#pfill').style.width='100%';cover('end');const p=praise();say(`Finito! Ti è piaciuto, ${NSAY}?`)}}
 function openPlayer(){closePlayer();$('#vtitle').textContent=curV.t;
  if(curV.file){ytp=demoPlayer(curV);cover('start');return}
  if(framed){cover('preview');return}
@@ -591,7 +596,10 @@ $('#pcover').addEventListener('click',e=>{const b=e.target.closest('[data-act]')
  else if(a==='replay'&&ytp){try{ytp.seekTo(0,true);ytp.playVideo()}catch(err){}}
  else if(a==='list')go('videos');
  else if(a==='v'){const v=vids.find(x=>x.id===b.dataset.id);if(v){curV=v;say(v.t);openPlayer()}}});
-$('#shield').addEventListener('click',()=>{if(ytp&&playing){try{ytp.pauseVideo()}catch(e){}}});
+let uiT=null;
+function showUI(){const pl=$('#player');pl.classList.add('ui');clearTimeout(uiT);if(playing&&fsOn)uiT=setTimeout(()=>pl.classList.remove('ui'),3000)}
+$('#shield').addEventListener('click',()=>{if(fsOn&&!$('#player').classList.contains('ui')){showUI();return}if(ytp&&playing){try{ytp.pauseVideo()}catch(e){}}});
+$('#pui').addEventListener('pointerdown',()=>{if(fsOn)showUI()});
 $('#pp').addEventListener('click',()=>{if(!ytp)return;try{playing?ytp.pauseVideo():ytp.playVideo()}catch(e){}});
 const seek=d=>{if(!ytp)return;try{ytp.seekTo(Math.max(0,ytp.getCurrentTime()+d),true)}catch(e){}};
 $('#back10').addEventListener('click',()=>seek(-10));$('#fwd10').addEventListener('click',()=>seek(10));
@@ -600,9 +608,9 @@ const IC_FSX='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke
 const isIOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let fsOn=false;
 function drawFs(){const b=$('#fsb');b.innerHTML=fsOn?IC_FSX:IC_FS;b.setAttribute('aria-label',fsOn?'Esci dal tutto schermo':'Tutto schermo')}
-function fsEnter(){fsOn=true;$('#player').classList.add('fs');drawFs();
+function fsEnter(){fsOn=true;$('#player').classList.add('fs');drawFs();showUI();
  if(!isIOS&&!framed){const el=$('#pstage');try{const r=el.requestFullscreen&&el.requestFullscreen();if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}}
-function fsExit(){if(!fsOn)return;fsOn=false;$('#player').classList.remove('fs');drawFs();
+function fsExit(){if(!fsOn)return;fsOn=false;clearTimeout(uiT);$('#player').classList.remove('fs','ui');drawFs();
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}try{screen.orientation.unlock()}catch(e){}}
 $('#fsb').addEventListener('click',()=>fsOn?fsExit():fsEnter());
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsOn&&!isIOS){fsOn=false;$('#player').classList.remove('fs');drawFs()}});
