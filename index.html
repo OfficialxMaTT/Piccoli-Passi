@@ -275,6 +275,10 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .catpick button{min-height:44px;padding:6px 14px;border-radius:999px;background:#f1edf8;font:700 15px Nunito,sans-serif}
 .catpick button.on{color:#fff}
 .vl small{color:#5d5070}
+.how{margin:10px 0;background:#f6f3fb;border-radius:14px;padding:10px 14px}
+.how summary{font-weight:800;cursor:pointer;min-height:32px}
+.how ol{margin:8px 0;padding-left:20px;font-size:15px}.how li{margin:4px 0}
+.chk{display:flex;align-items:center;gap:10px;font-weight:700}.chk input{width:24px;height:24px}
 .vl select{width:auto;padding:8px;font-size:14px;border-radius:10px}
 .enext{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.14);border-radius:16px;padding:8px 14px 8px 8px}
 .enext .eth{width:min(140px,32vw);flex:none}
@@ -404,6 +408,33 @@ textarea{min-height:88px}
     <div class="acts"><button id="srcadd" class="btn">Importa</button></div>
     <div id="smsg" class="msg" role="status"></div>
     <ul id="slistp" class="vl"></ul>
+  </div>
+  <div class="panel">
+    <h3>Telefono e tablet</h3>
+    <p>Gestisci i video dal tuo telefono: arrivano da soli sul tablet, senza toccarlo.</p>
+    <div class="catpick" id="smode" role="group" aria-label="Ruolo di questo dispositivo"></div>
+    <div id="sbox" hidden>
+      <label for="srepo">Repository GitHub dell'app</label><input id="srepo" autocomplete="off" placeholder="nomeutente/piccoli-passi">
+      <div id="ssend" hidden>
+        <label for="stok">Codice di accesso GitHub (token)</label><input id="stok" type="password" autocomplete="off" placeholder="github_pat_...">
+        <details class="how"><summary>Come creo il codice di accesso?</summary><ol>
+          <li>Da browser apri <b>github.com</b> e accedi.</li>
+          <li>Foto profilo → <b>Settings</b> → in fondo <b>Developer settings</b>.</li>
+          <li><b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+          <li>Nome: «Piccoli Passi». Scadenza: la più lunga disponibile (quando scade, ne crei uno nuovo).</li>
+          <li><b>Repository access</b> → <b>Only select repositories</b> → scegli <b>piccoli-passi</b>.</li>
+          <li><b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b>: <b>Read and write</b>.</li>
+          <li><b>Generate token</b>, copia il codice (inizia con github_pat_) e incollalo qui.</li>
+        </ol><p>Il codice resta solo su questo telefono e può scrivere solo nel repository dell'app.</p></details>
+        <label class="chk"><input type="checkbox" id="sauto"> Invia da solo quando cambio qualcosa</label>
+        <div class="acts"><button id="ssave" class="btn alt">Salva</button><button id="spush" class="btn">Invia al tablet</button></div>
+      </div>
+      <div id="srecv" hidden>
+        <p>Video, categorie, playlist e canali arrivano dal telefono del genitore: le modifiche fatte qui vengono sostituite al prossimo aggiornamento.</p>
+        <div class="acts"><button id="ssave2" class="btn alt">Salva</button><button id="spull" class="btn">Aggiorna ora</button></div>
+      </div>
+    </div>
+    <div id="syncmsg" class="msg" role="status"></div>
   </div>
   <div class="panel">
     <h3>Copia la lista su un altro telefono</h3>
@@ -594,7 +625,7 @@ let curV=null;
 const PAL=['#ff5a4e','#19a99d','#3d7bff','#9b59f5','#ff9416','#e2508f'];
 const PLAY='<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#fff" opacity=".92"/><path d="M23 17v22l18-11z" fill="#2b2140"/></svg>';
 function ytId(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:(IDRE.test(u)?u:null)}
-function saveV(){LS.set('pp_videos',vids)}
+function saveV(){LS.set('pp_videos',vids);if(typeof markDirty==='function')markDirty()}
 let vCat=LS.get('pp_vcat','all');if(vCat!=='all'&&!CATS.some(c=>c.id===vCat))vCat='all';
 function drawCats(){$('#cats').innerHTML=[ALL,...CATS].map(c=>{const on=c.id===vCat;return `<button class="cat${on?' on':''}" data-cat="${c.id}" aria-pressed="${on}" style="${on?`background:${c.c}`:''}"><i style="background:${c.id==='all'?'#2b2140':c.c}">${c.v}</i>${c.t}</button>`}).join('')}
 const vcard=(v,i,cls='vc')=>{const c=catOf(v.cat);return `<button class="${cls}" data-v="${i}"><span class="vth" style="background:${c.c}">${v.th||!framed?`<img alt="" src="${thumb(v.id)}">`:''}<span style="position:relative">${PLAY}</span>${cls==='vc'&&vCat==='all'?`<span class="vtag" style="background:${c.c}">${c.t}</span>`:''}</span><span class="vt">${esc(v.t)}</span></button>`};
@@ -711,7 +742,7 @@ $('#vcat').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if
 /* ---------- importa da YouTube ---------- */
 let sources=LS.get('pp_sources',[]);if(!Array.isArray(sources))sources=[];
 let hidden=LS.get('pp_hidden',[]);if(!Array.isArray(hidden))hidden=[];
-const saveS=()=>LS.set('pp_sources',sources),saveH=()=>LS.set('pp_hidden',hidden.slice(-2000));
+const saveS=()=>{LS.set('pp_sources',sources);if(typeof markDirty==='function')markDirty()},saveH=()=>LS.set('pp_hidden',hidden.slice(-2000));
 let impCat='canzoni',importing=false;
 function drawICat(){$('#icat').innerHTML=CATS.map(c=>`<button data-ic="${c.id}" class="${c.id===impCat?'on':''}" style="${c.id===impCat?`background:${c.c}`:''}">${c.t}</button>`).join('')}
 $('#icat').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(!b)return;impCat=b.dataset.ic;drawICat()});
@@ -745,10 +776,46 @@ $('#slistp').addEventListener('click',async e=>{const r=e.target.closest('[data-
  if(r&&!importing){const s=sources[+r.dataset.sr];if(framed){m.textContent='Funziona nell\'app installata.';return}importing=true;m.textContent='Aggiorno…';try{const n=await importSource(s,t=>m.textContent=t);m.textContent=n?`${n} video nuovi ✓`:'Nessun video nuovo.'}catch(err){m.textContent='Aggiornamento non riuscito.'}importing=false;drawParent()}
  if(d){const i=+d.dataset.sd;if(sdArm!==i){sdArm=i;m.textContent='Tocca di nuovo ✕ per rimuovere la fonte e i suoi video.';setTimeout(()=>{if(sdArm===i)sdArm=-1},4000);return}
   sdArm=-1;const s=sources[i];vids=vids.filter(v=>v.src!==s.list);sources.splice(i,1);saveV();saveS();m.textContent='Rimossa ✓';drawParent()}});
-async function refreshSources(){if(framed||importing||!sources.length)return;importing=true;
+async function refreshSources(){if(framed||importing||!sources.length||(typeof sync!=='undefined'&&sync.mode==='recv'))return;importing=true;
  for(const s of sources){if(Date.now()-(s.last||0)<12*3600e3)continue;try{await importSource(s)}catch(e){}}importing=false}
 setTimeout(refreshSources,4000);
-function drawParent(){drawICat();drawSources();drawVoices();drawCatPick();$('#autonext').checked=autoNext;$('#nname').value=NAME;$('#nsay').value=NSAY;$('#vlist').innerHTML=vids.length?vids.map((v,i)=>`<li><span>${esc(v.t)}</span><select data-cat="${i}" aria-label="Categoria">${CATS.map(c=>`<option value="${c.id}"${c.id===v.cat?' selected':''}>${c.t}</option>`).join('')}</select><button class="mini" data-up="${i}" aria-label="Sposta su"${i?'':' disabled'}>⬆</button><button class="mini" data-del="${i}" aria-label="Elimina">✕</button></li>`).join(''):'<li><span>Nessun video ancora.</span></li>';$('#exp').value=JSON.stringify({v:vids,s:sources})}
+/* ---------- telefono → tablet ---------- */
+function repoGuess(){const h=location.hostname;if(/\.github\.io$/.test(h)){const o=h.split('.')[0];const r=location.pathname.split('/').filter(Boolean)[0];return o+'/'+(r&&!/\.html?$/.test(r)?r:o+'.github.io')}return ''}
+let sync=LS.get('pp_sync',null);if(!sync||typeof sync!=='object')sync={mode:'none',repo:repoGuess(),auto:true};
+const REPO_RE=/^[\w.-]+\/[\w.-]+$/;
+const saveSync=()=>LS.set('pp_sync',sync);
+const smsg=t=>{const m=$('#syncmsg');if(m)m.textContent=t};
+function drawSync(){$('#smode').innerHTML=[['none','Spento'],['send','Il mio telefono (invia)'],['recv',`Tablet di ${NAME} (riceve)`]].map(([k,t])=>`<button data-sm="${k}" class="${sync.mode===k?'on':''}" style="${sync.mode===k?'background:#3d7bff':''}">${esc(t)}</button>`).join('');
+ $('#sbox').hidden=sync.mode==='none';$('#ssend').hidden=sync.mode!=='send';$('#srecv').hidden=sync.mode!=='recv';
+ $('#srepo').value=sync.repo||'';$('#stok').value=LS.get('pp_gh_token','')||'';$('#sauto').checked=sync.auto!==false}
+$('#smode').addEventListener('click',e=>{const b=e.target.closest('[data-sm]');if(!b)return;sync.mode=b.dataset.sm;if(!sync.repo)sync.repo=repoGuess();saveSync();drawSync();smsg('');if(sync.mode==='recv'&&!framed){smsg('Controllo…');ghRecv(true).then(ok=>smsg(ok?`Video ricevuti ✓ (${vids.length})`:'Nessun video ancora: controlla il repository e, sul tuo telefono, tocca «Invia al tablet».'))}});
+function readSyncForm(){const r=$('#srepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');if(r&&!REPO_RE.test(r)){smsg('Repository non valido: scrivi nomeutente/nome-repository.');return false}sync.repo=r;sync.auto=$('#sauto').checked;if(sync.mode==='send')LS.set('pp_gh_token',$('#stok').value.trim());saveSync();return true}
+$('#ssave').addEventListener('click',()=>{if(readSyncForm())smsg('Salvato ✓')});
+$('#ssave2').addEventListener('click',()=>{if(readSyncForm())smsg('Salvato ✓')});
+$('#sauto').addEventListener('change',()=>{sync.auto=$('#sauto').checked;saveSync()});
+const ghErr=e=>{const c=String(e&&e.message||'');return framed?'Qui in anteprima GitHub non è raggiungibile: funziona nell\'app installata.':/401/.test(c)?'Codice di accesso non valido o scaduto.':/404/.test(c)?'Repository non trovato, oppure il codice non ha accesso a quel repository.':/403|422/.test(c)?'Il codice non ha il permesso di scrivere (serve Contents: Read and write).':/config/.test(c)?'Inserisci repository e codice di accesso, poi Salva.':'Invio non riuscito: controlla la connessione.'};
+async function ghSend(){if(framed)throw new Error('framed');const tok=LS.get('pp_gh_token','');if(!sync.repo||!tok)throw new Error('config');
+ const url=`https://api.github.com/repos/${sync.repo}/contents/videos.json`;const H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+ let sha;const g=await fetch(url,{headers:H,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('get '+g.status);
+ const body={v:vids,s:sources,h:hidden,at:Date.now()};const content=btoa(unescape(encodeURIComponent(JSON.stringify(body))));
+ const r=await fetch(url,{method:'PUT',headers:H,body:JSON.stringify(Object.assign({message:'Aggiorna i video di Piccoli Passi',content},sha?{sha}:{}))});
+ if(!r.ok)throw new Error('put '+r.status);LS.set('pp_sync_at',body.at);return body}
+let sendT=null,sending=false;
+function markDirty(){try{if(sync.mode!=='send'||sync.auto===false||!LS.get('pp_gh_token','')||framed)return;clearTimeout(sendT);sendT=setTimeout(doSend,2500)}catch(e){}}
+async function doSend(){if(sending){markDirty();return}sending=true;smsg('Invio al tablet…');try{const b=await ghSend();smsg(`Inviato al tablet ✓ (${b.v.length} video). Arriva entro un minuto.`)}catch(e){smsg(ghErr(e))}sending=false}
+$('#spush').addEventListener('click',()=>{if(!readSyncForm())return;clearTimeout(sendT);doSend()});
+async function ghRecv(force){if(sync.mode!=='recv'||framed)return false;let data=null;
+ if(sync.repo){try{const r=await fetch(`https://api.github.com/repos/${sync.repo}/contents/videos.json`,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(r.ok)data=await r.json()}catch(e){}}
+ if(!data){try{const r=await fetch('videos.json?t='+Date.now(),{cache:'no-store'});if(r.ok)data=await r.json()}catch(e){}}
+ if(!data||!Array.isArray(data.v))return false;if(!force&&(+data.at||0)<=(+LS.get('pp_sync_at',0)||0))return false;
+ vids=data.v.filter(v=>v&&IDRE.test(v.id)).map(v=>Object.assign({id:v.id,t:String(v.t||'Video').slice(0,80),cat:CATS.some(c=>c.id===v.cat)?v.cat:'cartoni'},typeof v.src==='string'?{src:v.src}:{}));
+ sources=(Array.isArray(data.s)?data.s:[]).filter(x=>x&&/^[\w-]{10,}$/.test(x.list));hidden=(Array.isArray(data.h)?data.h:[]).filter(x=>IDRE.test(x));
+ LS.set('pp_videos',vids);LS.set('pp_sources',sources);saveH();LS.set('pp_sync_at',+data.at||Date.now());
+ if(curScr==='videos')drawVideos();if(curScr==='parent')drawParent();return true}
+$('#spull').addEventListener('click',async()=>{if(!readSyncForm())return;if(framed){smsg(ghErr());return}smsg('Controllo…');const ok=await ghRecv(true);smsg(ok?`Video aggiornati ✓ (${vids.length})`:'Nessun video trovato: sul telefono del genitore tocca «Invia al tablet».')});
+setTimeout(()=>ghRecv(),1500);setInterval(()=>{if(!document.hidden)ghRecv()},5*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ghRecv()});
+function drawParent(){drawSync();drawICat();drawSources();drawVoices();drawCatPick();$('#autonext').checked=autoNext;$('#nname').value=NAME;$('#nsay').value=NSAY;$('#vlist').innerHTML=vids.length?vids.map((v,i)=>`<li><span>${esc(v.t)}</span><select data-cat="${i}" aria-label="Categoria">${CATS.map(c=>`<option value="${c.id}"${c.id===v.cat?' selected':''}>${c.t}</option>`).join('')}</select><button class="mini" data-up="${i}" aria-label="Sposta su"${i?'':' disabled'}>⬆</button><button class="mini" data-del="${i}" aria-label="Elimina">✕</button></li>`).join(''):'<li><span>Nessun video ancora.</span></li>';$('#exp').value=JSON.stringify({v:vids,s:sources})}
 $('#autonext').addEventListener('change',()=>{autoNext=$('#autonext').checked;LS.set('pp_autonext',autoNext)});
 $('#vadd').addEventListener('click',()=>{const id=ytId($('#vurl').value),t=$('#vname').value.trim();const m=$('#vmsg');
  if(!id){m.textContent='Link non riconosciuto: copia il link da YouTube con «Condividi».';return}
@@ -864,7 +931,7 @@ const SPK_OFF='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" strok
 function drawMute(){const b=$('#mute');b.innerHTML=muted?SPK_OFF:SPK_ON;b.classList.toggle('off',muted);b.setAttribute('aria-pressed',String(muted));b.setAttribute('aria-label',muted?'Voce spenta: tocca per accenderla':'Voce attiva: tocca per spegnerla')}
 $('#mute').addEventListener('click',()=>{muted=!muted;LS.set('pp_mute',muted);drawMute();if(muted)hush();else say('Voce accesa!')});
 drawMute();
-function show(id){curScr=id;if(QUIET.includes(id))hush();for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);document.body.className='b-'+id;$('#homeb').hidden=id==='home';$('#mute').hidden=id!=='home';if(id!=='game'){cur=null;drawDots()}$('#cheer').classList.remove('on');window.scrollTo(0,0)}
+function show(id){curScr=id;if(id==='videos'&&typeof ghRecv==='function')ghRecv();if(QUIET.includes(id))hush();for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);document.body.className='b-'+id;$('#homeb').hidden=id==='home';$('#mute').hidden=id!=='home';if(id!=='game'){cur=null;drawDots()}$('#cheer').classList.remove('on');window.scrollTo(0,0)}
 function go(id){if(location.hash.slice(1)===id)route();else location.hash=id}
 function route(){let h=location.hash.slice(1)||'home';
  if(h!=='player')closePlayer();
