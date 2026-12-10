@@ -258,6 +258,27 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .vth{aspect-ratio:16/9;display:grid;place-items:center;position:relative}
 .vth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vt{padding:8px 12px 12px;font:600 17px/1.15 Fredoka,sans-serif}
+.cats{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 16px;margin:0 -2px;scroll-snap-type:x mandatory}
+.cat{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:8px;height:54px;padding:0 18px 0 8px;border-radius:999px;background:#fff;font:600 18px Fredoka,sans-serif;box-shadow:0 4px 0 rgba(43,33,64,.12)}
+.cat i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.cat.on{color:#fff}
+.vtag{position:absolute;left:8px;top:8px;padding:2px 10px;border-radius:999px;color:#fff;font:600 13px Fredoka,sans-serif}
+.upnext h3{font:600 20px Fredoka,sans-serif;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.upnext h3 i{width:12px;height:12px;border-radius:50%}
+.unrow{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x mandatory}
+.unc{flex:none;width:156px;scroll-snap-align:start;border-radius:18px;background:#fff;box-shadow:0 5px 0 rgba(25,128,111,.22);overflow:hidden;text-align:left}
+.unc .vth{aspect-ratio:16/9}
+.unc .vt{font-size:15px;padding:6px 10px 10px}
+.unc .nx{position:absolute;right:6px;bottom:6px;background:var(--ink);color:#fff;border-radius:999px;padding:1px 9px;font:600 12px Fredoka,sans-serif}
+#player.fs .upnext{display:none}
+.catpick{display:flex;flex-wrap:wrap;gap:8px}
+.catpick button{min-height:44px;padding:6px 14px;border-radius:999px;background:#f1edf8;font:700 15px Nunito,sans-serif}
+.catpick button.on{color:#fff}
+.vl small{color:#5d5070}
+.vl select{width:auto;padding:8px;font-size:14px;border-radius:10px}
+.enext{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.14);border-radius:16px;padding:8px 14px 8px 8px}
+.enext .eth{width:min(140px,32vw);flex:none}
+.cd{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font:700 22px Fredoka,sans-serif;flex:none}
 .empty{background:#fff;border-radius:26px;padding:24px;text-align:center;font:500 20px/1.3 Fredoka,sans-serif;box-shadow:var(--sh)}
 .empty svg{width:110px;height:118px;margin:0 auto 8px}
 .pwrap{position:relative;aspect-ratio:16/9;width:100%;border-radius:24px;overflow:hidden;background:#000;box-shadow:var(--sh)}
@@ -299,6 +320,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 </style>
 <section id="videos" class="scr pad">
   <h2 class="title">I miei video</h2>
+  <div id="cats" class="cats" role="group" aria-label="Categorie"></div>
   <div id="vempty" class="empty" hidden><div id="vlina"></div>Qui non ci sono ancora video.<br>Chiedi a mamma o papà!</div>
   <div id="vgrid" class="vgrid"></div>
 </section>
@@ -320,6 +342,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
   </div>
   </div>
   <h2 id="vtitle"></h2>
+  <div id="upnext" class="upnext"></div>
 </section>
 
 <style>
@@ -366,9 +389,21 @@ textarea{min-height:88px}
     <h3>Aggiungi un video di YouTube</h3>
     <label for="vurl">Link del video</label><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/...">
     <label for="vname">Titolo da mostrare</label><input id="vname" autocomplete="off" placeholder="Es. La canzone dei colori">
+    <label>Categoria</label><div id="vcat" class="catpick" role="group" aria-label="Categoria"></div>
     <div class="acts"><button id="vadd" class="btn">Aggiungi</button></div>
     <div id="vmsg" class="msg" role="status"></div>
     <ul id="vlist" class="vl"></ul>
+    <label style="display:flex;align-items:center;gap:10px;margin-top:14px"><input type="checkbox" id="autonext" style="width:24px;height:24px"> Fai partire da solo il video successivo della stessa categoria</label>
+  </div>
+  <div class="panel">
+    <h3>Importa da YouTube</h3>
+    <p>Incolla il link di una <b>playlist</b> oppure di un <b>canale di fiducia</b>: l'app aggiunge tutti i suoi video. I canali si aggiornano da soli con i video nuovi.</p>
+    <label for="srcurl">Link della playlist o del canale</label><input id="srcurl" inputmode="url" autocomplete="off" placeholder="https://youtube.com/playlist?list=...">
+    <p style="font-size:14px">Per un canale serve il link con l'ID: sulla pagina del canale tocca la descrizione, poi «Condividi canale» → «Copia ID canale», e incollalo qui.</p>
+    <label>Categoria</label><div id="icat" class="catpick" role="group" aria-label="Categoria per l'importazione"></div>
+    <div class="acts"><button id="srcadd" class="btn">Importa</button></div>
+    <div id="smsg" class="msg" role="status"></div>
+    <ul id="slistp" class="vl"></ul>
   </div>
   <div class="panel">
     <h3>Copia la lista su un altro telefono</h3>
@@ -544,17 +579,45 @@ $('#sread').addEventListener('click',()=>say(STORIES[sI].p[sP][1],true));
 let vids=LS.get('pp_videos',[]);if(!Array.isArray(vids))vids=[];
 const IDRE=/^[\w-]{11}$/;
 vids=vids.filter(v=>v&&IDRE.test(v.id));
-const DEMO=[{id:'demo1',t:'Il sole che rimbalza',file:'demo1.mp4',th:'demo1.jpg'},{id:'demo2',t:'Lina vola sui fiori',file:'demo2.mp4',th:'demo2.jpg'},{id:'demo3',t:'Bolle nel mare',file:'demo3.mp4',th:'demo3.jpg'}];
+const CATS=[
+ {id:'canzoni',t:'Canzoni',c:'#ff5a4e',v:'<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M9 17.5V5l11-2v12.5"/><circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/><path d="M9 5v3l11-2V3z"/></svg>'},
+ {id:'cartoni',t:'Cartoni',c:'#3d7bff',v:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="14" rx="3" fill="#fff"/><path d="M8 2l4 4 4-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 10v6l5-3z" fill="#3d7bff"/></svg>'},
+ {id:'imparo',t:'Imparo',c:'#19a99d',v:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" fill="#fff">ABC</text></svg>'},
+ {id:'nanna',t:'Nanna',c:'#6c4bd8',v:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A8 8 0 1 1 10 4a7 7 0 0 0 10 11z" fill="#fff"/></svg>'}];
+const ALL={id:'all',t:'Tutti',c:'#2b2140',v:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#ffc21a"/></svg>'};
+const catOf=id=>CATS.find(c=>c.id===id)||CATS[1];
+vids.forEach(v=>{if(!CATS.some(c=>c.id===v.cat))v.cat='cartoni'});
+const DEMO=[{id:'demo1',t:'Il sole che rimbalza',cat:'canzoni',file:'demo1.mp4',th:'demo1.jpg'},{id:'demo6',t:'La festa dei palloncini',cat:'canzoni',file:'demo6.mp4',th:'demo6.jpg'},{id:'demo2',t:'Lina vola sui fiori',cat:'cartoni',file:'demo2.mp4',th:'demo2.jpg'},{id:'demo3',t:'Bolle nel mare',cat:'cartoni',file:'demo3.mp4',th:'demo3.jpg'},{id:'demo5',t:'Contiamo fino a 5',cat:'imparo',file:'demo5.mp4',th:'demo5.jpg'},{id:'demo4',t:'Buonanotte orsetto',cat:'nanna',file:'demo4.mp4',th:'demo4.jpg'}];
 if(framed&&!vids.length)vids=DEMO.slice();
 let curV=null;
 const PAL=['#ff5a4e','#19a99d','#3d7bff','#9b59f5','#ff9416','#e2508f'];
 const PLAY='<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#fff" opacity=".92"/><path d="M23 17v22l18-11z" fill="#2b2140"/></svg>';
 function ytId(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:(IDRE.test(u)?u:null)}
 function saveV(){LS.set('pp_videos',vids)}
-function drawVideos(){const g=$('#vgrid');$('#vempty').hidden=vids.length>0;
- g.innerHTML=vids.map((v,i)=>`<button class="vc" data-v="${i}"><span class="vth" style="background:${PAL[i%PAL.length]}">${v.th||!framed?`<img alt="" src="${thumb(v.id)}">`:''}<span style="position:relative">${PLAY}</span></span><span class="vt">${esc(v.t)}</span></button>`).join('');
+let vCat=LS.get('pp_vcat','all');if(vCat!=='all'&&!CATS.some(c=>c.id===vCat))vCat='all';
+function drawCats(){$('#cats').innerHTML=[ALL,...CATS].map(c=>{const on=c.id===vCat;return `<button class="cat${on?' on':''}" data-cat="${c.id}" aria-pressed="${on}" style="${on?`background:${c.c}`:''}"><i style="background:${c.id==='all'?'#2b2140':c.c}">${c.v}</i>${c.t}</button>`}).join('')}
+const vcard=(v,i,cls='vc')=>{const c=catOf(v.cat);return `<button class="${cls}" data-v="${i}"><span class="vth" style="background:${c.c}">${v.th||!framed?`<img alt="" src="${thumb(v.id)}">`:''}<span style="position:relative">${PLAY}</span>${cls==='vc'&&vCat==='all'?`<span class="vtag" style="background:${c.c}">${c.t}</span>`:''}</span><span class="vt">${esc(v.t)}</span></button>`};
+function drawVideos(){drawCats();const g=$('#vgrid');const list=vids.map((v,i)=>[v,i]).filter(([v])=>vCat==='all'||v.cat===vCat);
+ const em=$('#vempty');em.hidden=list.length>0;em.lastChild.textContent='';
+ em.innerHTML=em.innerHTML.replace(/<\/div>[\s\S]*$/,'</div>')+(vids.length?'Qui non ci sono ancora video.<br>Prova un\'altra categoria!':'Qui non ci sono ancora video.<br>Chiedi a mamma o papà!');
+ $('#vlina').innerHTML=LINA;
+ g.innerHTML=list.map(([v,i])=>vcard(v,i)).join('');
  g.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>im.remove()))}
 $('#vgrid').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;curV=vids[+b.dataset.v];say(curV.t);go('player')});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;vCat=b.dataset.cat;LS.set('pp_vcat',vCat);say(vCat==='all'?'Tutti i video':catOf(vCat).t);drawVideos()});
+/* playlist dello stesso tipo */
+function queue(){if(!curV)return[];const same=vids.filter(v=>v.cat===curV.cat);const i=same.indexOf(curV);return i<0?same.filter(v=>v!==curV):[...same.slice(i+1),...same.slice(0,i)]}
+function drawUpNext(){const q=queue(),c=catOf(curV&&curV.cat),u=$('#upnext');
+ if(!q.length){u.innerHTML='';return}
+ u.innerHTML=`<h3><i style="background:${c.c}"></i>Guarda anche: ${c.t}</h3><div class="unrow">${q.map((v,k)=>vcard(v,vids.indexOf(v),'unc').replace('</span><span class="vt">',k?'</span><span class="vt">':'<span class="nx">Prossimo</span></span><span class="vt">')).join('')}</div>`;
+ u.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>im.remove()))}
+$('#upnext').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=vids[+b.dataset.v];say(v.t);playNext(v)});
+let autoNext=LS.get('pp_autonext',true)!==false,cdT=null;
+function stopCd(){clearInterval(cdT);cdT=null}
+function playNext(v){stopCd();curV=v;$('#vtitle').textContent=v.t;drawUpNext();window.scrollTo({top:0,behavior:'smooth'});
+ if(ytp&&ytp.loadVideoById&&!v.file){cover('loading');try{ytp.loadVideoById(v.id);return}catch(e){}}
+ if(ytp&&ytp.load&&v.file){cover(null);ytp.load(v);return}
+ openPlayer()}
 const IC_PLAY='<svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg>';
 const IC_PAUSE='<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg>';
 const BIG_PLAY='<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#2b2140"/></svg>';
@@ -568,23 +631,25 @@ function cover(kind){const c=$('#pcover');if(!kind){c.classList.remove('on');c.i
  if(kind==='loading')h='<p>Un attimo…</p>';
  else if(kind==='start')h=`<button class="bigplay" data-act="play" aria-label="Guarda">${BIG_PLAY}</button><p>Tocca per guardare</p>`;
  else if(kind==='pause')h=`<button class="bigplay" data-act="play" aria-label="Continua">${BIG_PLAY}</button><p>In pausa</p>`;
+ else if(kind==='next'){const n=queue()[0];h=`<p>Tra poco guardiamo:</p><div class="enext"><span class="eth" style="background-image:url(${thumb(n.id)})"></span><p style="font-size:18px;text-align:left">${esc(n.t)}</p><span class="cd" id="cd">5</span></div><div class="erow"><button class="ebtn go" data-act="next">▶ Guarda ora</button><button class="ebtn" data-act="stop">Basta così</button></div>`}
  else if(kind==='end'){const others=shuf(vids.filter(v=>v!==curV)).slice(0,2);
   h=`<p>Finito! Ti è piaciuto?</p><div class="erow"><button class="ebtn go" data-act="replay">↺ Rivedi</button><button class="ebtn" data-act="list">Altri video</button></div>`+(others.length?`<div class="ethumbs">${others.map(v=>`<button class="eth" data-act="v" data-id="${v.id}" aria-label="${esc(v.t)}" style="background-image:url(${thumb(v.id)})"></button>`).join('')}</div>`:'')}
  else if(kind==='error')h='<p>Questo video non si può guardare qui.<br>Chiedi a mamma o papà!</p><div class="erow"><button class="ebtn" data-act="list">Altri video</button></div>';
  else if(kind==='preview')h='<p>In questa anteprima i video non si aprono.<br>Provali dal sito su GitHub.</p>';
  c.innerHTML=h;c.classList.add('on')}
 function tick(){clearInterval(ptimer);ptimer=setInterval(()=>{try{const d=ytp.getDuration(),t=ytp.getCurrentTime();if(d>0)$('#pfill').style.width=Math.min(100,t/d*100)+'%'}catch(e){}},400)}
-function closePlayer(){if(typeof fsExit==='function')fsExit();clearInterval(ptimer);if(ytp){try{ytp.destroy()}catch(e){}ytp=null}$('#vbox').innerHTML='';cover(null);$('#pfill').style.width='0';setPP(false)}
+function closePlayer(){if(typeof stopCd==='function')stopCd();if(typeof fsExit==='function')fsExit();clearInterval(ptimer);if(ytp){try{ytp.destroy()}catch(e){}ytp=null}$('#vbox').innerHTML='';cover(null);$('#pfill').style.width='0';setPP(false)}
 const ST={ENDED:0,PLAYING:1,PAUSED:2};
 function demoPlayer(v){const el=document.createElement('video');el.setAttribute('playsinline','');el.playsInline=true;el.preload='auto';
  el.addEventListener('playing',()=>onState({data:1}));el.addEventListener('pause',()=>{if(!el.ended)onState({data:2})});el.addEventListener('ended',()=>onState({data:0}));el.addEventListener('error',()=>{setPP(false);cover('error')});
  el.src=v.file;$('#vbox').replaceChildren(el);
- return{playVideo(){const r=el.play();if(r&&r.catch)r.catch(()=>{})},pauseVideo(){el.pause()},seekTo(t){el.currentTime=t},getCurrentTime(){return el.currentTime},getDuration(){return el.duration||0},destroy(){try{el.pause();el.removeAttribute('src');el.load()}catch(e){}}}}
+ return{load(v){el.src=v.file;const r=el.play();if(r&&r.catch)r.catch(()=>cover('start'))},playVideo(){const r=el.play();if(r&&r.catch)r.catch(()=>{})},pauseVideo(){el.pause()},seekTo(t){el.currentTime=t},getCurrentTime(){return el.currentTime},getDuration(){return el.duration||0},destroy(){try{el.pause();el.removeAttribute('src');el.load()}catch(e){}}}}
 function onState(e){const S=ST;
  if(e.data===S.PLAYING){cover(null);setPP(true);tick();if(fsOn)showUI()}
  else if(e.data===S.PAUSED){setPP(false);cover('pause');clearTimeout(uiT);$('#player').classList.add('ui')}
- else if(e.data===S.ENDED){setPP(false);clearTimeout(uiT);$('#player').classList.add('ui');clearInterval(ptimer);$('#pfill').style.width='100%';cover('end');const p=praise();say(`Finito! Ti è piaciuto, ${NSAY}?`)}}
+ else if(e.data===S.ENDED){setPP(false);clearTimeout(uiT);$('#player').classList.add('ui');clearInterval(ptimer);$('#pfill').style.width='100%';const n=queue()[0];if(autoNext&&n){cover('next');say(`Adesso guardiamo: ${n.t}`);let k=5;stopCd();cdT=setInterval(()=>{k--;const el=$('#cd');if(el)el.textContent=k;if(k<=0){stopCd();playNext(n)}},1000)}else{cover('end');say(`Finito! Ti è piaciuto, ${NSAY}?`)}}}
 function openPlayer(){closePlayer();$('#vtitle').textContent=curV.t;
+ drawUpNext();
  if(curV.file){ytp=demoPlayer(curV);cover('start');return}
  if(framed){cover('preview');return}
  cover('loading');$('#vbox').innerHTML='<div id="yt"></div>';const myV=curV;
@@ -595,7 +660,9 @@ $('#pcover').addEventListener('click',e=>{const b=e.target.closest('[data-act]')
  if(a==='play'&&ytp){try{ytp.playVideo()}catch(err){}}
  else if(a==='replay'&&ytp){try{ytp.seekTo(0,true);ytp.playVideo()}catch(err){}}
  else if(a==='list')go('videos');
- else if(a==='v'){const v=vids.find(x=>x.id===b.dataset.id);if(v){curV=v;say(v.t);openPlayer()}}});
+ else if(a==='v'){const v=vids.find(x=>x.id===b.dataset.id);if(v){say(v.t);playNext(v)}}
+ else if(a==='next'){const n=queue()[0];if(n)playNext(n)}
+ else if(a==='stop'){stopCd();cover('end');say(`Va bene! Ti è piaciuto, ${NSAY}?`)}});
 let uiT=null;
 function showUI(){const pl=$('#player');pl.classList.add('ui');clearTimeout(uiT);if(playing&&fsOn)uiT=setTimeout(()=>pl.classList.remove('ui'),3000)}
 $('#shield').addEventListener('click',()=>{if(fsOn&&!$('#player').classList.contains('ui')){showUI();return}if(ytp&&playing){try{ytp.pauseVideo()}catch(e){}}});
@@ -635,17 +702,64 @@ function drawVoices(){const s=$('#vsel');
 $('#vsel').addEventListener('change',()=>{const v=itVoices[+$('#vsel').value];if(!v)return;voice=v;LS.set('pp_voice',v.name);say('Ciao! Sono la tua nuova voce.')});
 $('#vrate').addEventListener('change',()=>{rate=+$('#vrate').value;LS.set('pp_rate',rate);say('Così va bene?')});
 $('#vtest').addEventListener('click',()=>say('Bravissima! Il maiale fa oink oink!',true));
-function drawParent(){drawVoices();$('#nname').value=NAME;$('#nsay').value=NSAY;$('#vlist').innerHTML=vids.length?vids.map((v,i)=>`<li><span>${esc(v.t)}</span><button class="mini" data-up="${i}" aria-label="Sposta su"${i?'':' disabled'}>⬆</button><button class="mini" data-del="${i}" aria-label="Elimina">✕</button></li>`).join(''):'<li><span>Nessun video ancora.</span></li>';$('#exp').value=JSON.stringify(vids)}
+let addCat='cartoni';
+function drawCatPick(){$('#vcat').innerHTML=CATS.map(c=>`<button data-pc="${c.id}" class="${c.id===addCat?'on':''}" style="${c.id===addCat?`background:${c.c}`:''}">${c.t}</button>`).join('')}
+$('#vcat').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b)return;addCat=b.dataset.pc;drawCatPick()});
+/* ---------- importa da YouTube ---------- */
+let sources=LS.get('pp_sources',[]);if(!Array.isArray(sources))sources=[];
+let hidden=LS.get('pp_hidden',[]);if(!Array.isArray(hidden))hidden=[];
+const saveS=()=>LS.set('pp_sources',sources),saveH=()=>LS.set('pp_hidden',hidden.slice(-2000));
+let impCat='canzoni',importing=false;
+function drawICat(){$('#icat').innerHTML=CATS.map(c=>`<button data-ic="${c.id}" class="${c.id===impCat?'on':''}" style="${c.id===impCat?`background:${c.c}`:''}">${c.t}</button>`).join('')}
+$('#icat').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(!b)return;impCat=b.dataset.ic;drawICat()});
+function parseSrc(u){u=String(u||'').trim();let m=u.match(/[?&]list=([\w-]{10,})/);if(m)return{type:/^UU/.test(m[1])?'channel':'playlist',list:m[1]};
+ m=u.match(/channel\/(UC[\w-]{22})/)||u.match(/^(UC[\w-]{22})$/);if(m)return{type:'channel',list:'UU'+m[1].slice(2)};
+ if(/youtube\.com\/@|^@/.test(u))return{err:'handle'};return null}
+function fetchIds(list){return new Promise((res,rej)=>{loadYT(()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:320px;height:180px';const inner=document.createElement('div');box.appendChild(inner);document.body.appendChild(box);
+ let done=false,pl=null,iv=null;const fin=(ok,val)=>{if(done)return;done=true;clearInterval(iv);clearTimeout(to);try{pl.destroy()}catch(e){}box.remove();ok?res(val):rej(val)};
+ const to=setTimeout(()=>fin(false,'timeout'),20000);
+ try{pl=new YT.Player(inner,{host:'https://www.youtube-nocookie.com',playerVars:{listType:'playlist',list,autoplay:0,controls:0},events:{onReady:()=>{iv=setInterval(()=>{let ids=null;try{ids=pl.getPlaylist()}catch(e){}if(ids&&ids.length){let a='';try{a=(pl.getVideoData()||{}).author||''}catch(e){}fin(true,{ids,author:a})}},500)},onError:()=>fin(false,'error')}})}catch(e){fin(false,'error')}})})}
+async function titleOf(id){try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(!r.ok)return null;const j=await r.json();return String(j.title||'').slice(0,70)||null}catch(e){return null}}
+async function importSource(src,msg){const {ids,author}=await fetchIds(src.list);if(author&&!src.name)src.name=author;
+ const fresh=ids.filter(id=>IDRE.test(id)&&!vids.some(v=>v.id===id)&&!hidden.includes(id)).slice(0,200);
+ let k=0;const add=[];
+ for(let i=0;i<fresh.length;i+=5){const part=fresh.slice(i,i+5);const ts=await Promise.all(part.map(titleOf));part.forEach((id,j)=>{add.push({id,t:ts[j]||`${catOf(src.cat).t} ${vids.length+add.length+1}`,cat:src.cat,src:src.list})});k+=part.length;if(msg)msg(`Sto aggiungendo i video… ${k}/${fresh.length}`)}
+ if(src.type==='channel')vids.unshift(...add);else vids.push(...add);
+ src.last=Date.now();saveV();saveS();return add.length}
+function drawSources(){$('#slistp').innerHTML=sources.map((s,i)=>`<li><span><b>${esc(s.name||(s.type==='channel'?'Canale':'Playlist'))}</b><br><small>${s.type==='channel'?'Canale · si aggiorna da solo':'Playlist'} · ${catOf(s.cat).t} · ${vids.filter(v=>v.src===s.list).length} video</small></span><button class="mini" data-sr="${i}" aria-label="Aggiorna">↻</button><button class="mini" data-sd="${i}" aria-label="Rimuovi">✕</button></li>`).join('')}
+$('#srcadd').addEventListener('click',async()=>{const m=$('#smsg');if(importing)return;
+ if(framed){m.textContent='Qui in anteprima YouTube è bloccato: l\'importazione funziona nell\'app installata.';return}
+ const p=parseSrc($('#srcurl').value);
+ if(!p){m.textContent='Link non riconosciuto. Incolla il link di una playlist o l\'ID del canale.';return}
+ if(p.err){m.textContent='Questo è il link breve del canale (@nome). Serve l\'ID: «Condividi canale» → «Copia ID canale».';return}
+ if(sources.some(s=>s.list===p.list)){m.textContent='L\'hai già importato: usa ↻ per aggiornarlo.';return}
+ const src={...p,cat:impCat,name:'',last:0};importing=true;m.textContent='Sto cercando i video…';
+ try{const n=await importSource(src,t=>m.textContent=t);sources.push(src);saveS();$('#srcurl').value='';m.textContent=`Aggiunti ${n} video in «${catOf(src.cat).t}» ✓`}
+ catch(e){m.textContent='Non sono riuscito a leggere i video. Controlla il link e che la playlist o il canale siano pubblici.'}
+ importing=false;drawParent()});
+let sdArm=-1;
+$('#slistp').addEventListener('click',async e=>{const r=e.target.closest('[data-sr]'),d=e.target.closest('[data-sd]');const m=$('#smsg');
+ if(r&&!importing){const s=sources[+r.dataset.sr];if(framed){m.textContent='Funziona nell\'app installata.';return}importing=true;m.textContent='Aggiorno…';try{const n=await importSource(s,t=>m.textContent=t);m.textContent=n?`${n} video nuovi ✓`:'Nessun video nuovo.'}catch(err){m.textContent='Aggiornamento non riuscito.'}importing=false;drawParent()}
+ if(d){const i=+d.dataset.sd;if(sdArm!==i){sdArm=i;m.textContent='Tocca di nuovo ✕ per rimuovere la fonte e i suoi video.';setTimeout(()=>{if(sdArm===i)sdArm=-1},4000);return}
+  sdArm=-1;const s=sources[i];vids=vids.filter(v=>v.src!==s.list);sources.splice(i,1);saveV();saveS();m.textContent='Rimossa ✓';drawParent()}});
+async function refreshSources(){if(framed||importing||!sources.length)return;importing=true;
+ for(const s of sources){if(Date.now()-(s.last||0)<12*3600e3)continue;try{await importSource(s)}catch(e){}}importing=false}
+setTimeout(refreshSources,4000);
+function drawParent(){drawICat();drawSources();drawVoices();drawCatPick();$('#autonext').checked=autoNext;$('#nname').value=NAME;$('#nsay').value=NSAY;$('#vlist').innerHTML=vids.length?vids.map((v,i)=>`<li><span>${esc(v.t)}</span><select data-cat="${i}" aria-label="Categoria">${CATS.map(c=>`<option value="${c.id}"${c.id===v.cat?' selected':''}>${c.t}</option>`).join('')}</select><button class="mini" data-up="${i}" aria-label="Sposta su"${i?'':' disabled'}>⬆</button><button class="mini" data-del="${i}" aria-label="Elimina">✕</button></li>`).join(''):'<li><span>Nessun video ancora.</span></li>';$('#exp').value=JSON.stringify({v:vids,s:sources})}
+$('#autonext').addEventListener('change',()=>{autoNext=$('#autonext').checked;LS.set('pp_autonext',autoNext)});
 $('#vadd').addEventListener('click',()=>{const id=ytId($('#vurl').value),t=$('#vname').value.trim();const m=$('#vmsg');
  if(!id){m.textContent='Link non riconosciuto: copia il link da YouTube con «Condividi».';return}
  if(vids.some(v=>v.id===id)){m.textContent='Questo video è già nella lista.';return}
- vids.push({id,t:t||'Video '+(vids.length+1)});saveV();$('#vurl').value='';$('#vname').value='';m.textContent='Video aggiunto ✓';drawParent()});
-$('#vlist').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),u=e.target.closest('[data-up]');
- if(d){vids.splice(+d.dataset.del,1)}else if(u){const i=+u.dataset.up;if(i>0)[vids[i-1],vids[i]]=[vids[i],vids[i-1]]}else return;saveV();drawParent()});
+ vids.push({id,t:t||'Video '+(vids.length+1),cat:addCat});saveV();$('#vurl').value='';$('#vname').value='';m.textContent='Video aggiunto ✓';drawParent()});
+$('#vlist').addEventListener('change',e=>{const s=e.target.closest('[data-cat]');if(!s)return;vids[+s.dataset.cat].cat=s.value;saveV();$('#exp').value=JSON.stringify({v:vids,s:sources})});
+$('#vlist').addEventListener('click',e=>{if(e.target.closest('select'))return;const d=e.target.closest('[data-del]'),u=e.target.closest('[data-up]');
+ if(d){const gone=vids.splice(+d.dataset.del,1)[0];if(gone&&gone.src){hidden.push(gone.id);saveH()}}else if(u){const i=+u.dataset.up;if(i>0)[vids[i-1],vids[i]]=[vids[i],vids[i-1]]}else return;saveV();drawParent()});
 $('#cpy').addEventListener('click',()=>{const t=$('#exp');try{navigator.clipboard.writeText(t.value).then(()=>{$('#imsg').textContent='Codice copiato ✓'},()=>{t.select();$('#imsg').textContent='Seleziona il testo e copialo a mano.'})}catch(e){t.select()}});
 $('#impb').addEventListener('click',()=>{const m=$('#imsg');let arr;try{arr=JSON.parse($('#imp').value)}catch(e){m.textContent='Codice non valido.';return}
+ let srcIn=[];if(arr&&!Array.isArray(arr)&&Array.isArray(arr.v)){srcIn=Array.isArray(arr.s)?arr.s:[];arr=arr.v}
  if(!Array.isArray(arr)){m.textContent='Codice non valido.';return}let n=0;
- for(const v of arr){if(v&&IDRE.test(v.id)&&!vids.some(x=>x.id===v.id)){vids.push({id:v.id,t:String(v.t||'Video').slice(0,80)});n++}}
+ for(const s of srcIn){if(s&&/^[\w-]{10,}$/.test(s.list)&&!sources.some(x=>x.list===s.list))sources.push({type:s.type==='channel'?'channel':'playlist',list:s.list,cat:CATS.some(c=>c.id===s.cat)?s.cat:'cartoni',name:String(s.name||'').slice(0,60),last:Date.now()})}saveS();
+ for(const v of arr){if(v&&IDRE.test(v.id)&&!vids.some(x=>x.id===v.id)){vids.push({id:v.id,t:String(v.t||'Video').slice(0,80),cat:CATS.some(c=>c.id===v.cat)?v.cat:'cartoni',...(typeof v.src==='string'?{src:v.src}:{})});n++}}
  saveV();$('#imp').value='';m.textContent=`Importati ${n} video ✓`;drawParent()});
 let rstArm=false;
 $('#rst').addEventListener('click',()=>{const b=$('#rst');if(!rstArm){rstArm=true;b.textContent='Tocca di nuovo per confermare';setTimeout(()=>{rstArm=false;b.textContent='Azzera stelline'},3000);return}rstArm=false;stars=0;LS.set('pp_stars',0);drawStars();b.textContent='Azzera stelline'});
