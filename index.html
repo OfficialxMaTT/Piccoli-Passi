@@ -305,7 +305,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .pctl .nb.big{width:84px;height:84px}
 .pctl{gap:16px}
 #player.fs .pstage{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#player.fs .pwrap{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;box-shadow:none}
+#player.fs .pwrap{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;border-radius:0;box-shadow:none}
 #player.fs .pui{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:28px 0 calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.65));transition:opacity .3s,transform .3s}
 #player.fs:not(.ui) .pui{opacity:0;pointer-events:none;transform:translateY(24px)}
 #player.fs .pcover{padding-bottom:120px}
@@ -516,7 +516,8 @@ function pickVoice(){if(!hasTTS)return;try{itVoices=speechSynthesis.getVoices().
  if($('#parent').classList.contains('on'))drawVoices()}
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;setTimeout(pickVoice,700)}
 let muted=!!LS.get('pp_mute',false);
-function say(t,force){if(!hasTTS||(muted&&!force))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[«»]/g,''));u.lang=voice?voice.lang:'it-IT';if(voice)u.voice=voice;u.rate=rate;u.pitch=voice&&isGood(voice)?1.04:1.12;speechSynthesis.speak(u)}catch(e){}}
+let curScr='home';const QUIET=['videos','player'];
+function say(t,force){if(!hasTTS||(muted&&!force)||QUIET.includes(curScr))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[«»]/g,''));u.lang=voice?voice.lang:'it-IT';if(voice)u.voice=voice;u.rate=rate;u.pitch=voice&&isGood(voice)?1.04:1.12;speechSynthesis.speak(u)}catch(e){}}
 const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
 
 /* ---------- stelline e festa ---------- */
@@ -680,6 +681,8 @@ function fsEnter(){fsOn=true;$('#player').classList.add('fs');drawFs();showUI();
 function fsExit(){if(!fsOn)return;fsOn=false;clearTimeout(uiT);$('#player').classList.remove('fs','ui');drawFs();
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}try{screen.orientation.unlock()}catch(e){}}
 $('#fsb').addEventListener('click',()=>fsOn?fsExit():fsEnter());
+const fsFix=()=>{if(!fsOn)return;const pl=$('#player');setTimeout(()=>{pl.classList.remove('fs');void pl.offsetWidth;pl.classList.add('fs');window.scrollTo(0,0)},250)};
+window.addEventListener('orientationchange',fsFix);window.addEventListener('resize',()=>{clearTimeout(window.__fsR);window.__fsR=setTimeout(fsFix,150)});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsOn&&!isIOS){fsOn=false;$('#player').classList.remove('fs');drawFs()}});
 drawFs();
 setPP(false);
@@ -853,7 +856,7 @@ $('#ntest').addEventListener('click',()=>say(`Brava ${$('#nsay').value.trim()||N
 /* ---------- home e navigazione ---------- */
 $('#lina').innerHTML=LINA;$('#vlina').innerHTML=LINA;
 $('#tiles').innerHTML=TILES.map(t=>`<button class="tile" data-go="${t.id}"><span class="ic" style="background:${t.bg}">${t.v}</span><b>${t.t}</b></button>`).join('')+`<button class="wide" data-go="videos">${TV}<b>I miei video</b></button>`;
-$('#tiles').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const t=TILES.find(x=>x.id===b.dataset.go);say(t?t.t:'I miei video');go(b.dataset.go)});
+$('#tiles').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const t=TILES.find(x=>x.id===b.dataset.go);if(t)say(t.t);else hush();go(b.dataset.go)});
 $('#lina').addEventListener('click',()=>say(`Ciao ${NSAY}! Sono Lina. A cosa giochiamo oggi?`));
 $('#homeb').addEventListener('click',()=>go('home'));
 const SPK_ON='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg>';
@@ -861,7 +864,7 @@ const SPK_OFF='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" strok
 function drawMute(){const b=$('#mute');b.innerHTML=muted?SPK_OFF:SPK_ON;b.classList.toggle('off',muted);b.setAttribute('aria-pressed',String(muted));b.setAttribute('aria-label',muted?'Voce spenta: tocca per accenderla':'Voce attiva: tocca per spegnerla')}
 $('#mute').addEventListener('click',()=>{muted=!muted;LS.set('pp_mute',muted);drawMute();if(muted)hush();else say('Voce accesa!')});
 drawMute();
-function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);document.body.className='b-'+id;$('#homeb').hidden=id==='home';$('#mute').hidden=id!=='home';if(id!=='game'){cur=null;drawDots()}$('#cheer').classList.remove('on');window.scrollTo(0,0)}
+function show(id){curScr=id;if(QUIET.includes(id))hush();for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);document.body.className='b-'+id;$('#homeb').hidden=id==='home';$('#mute').hidden=id!=='home';if(id!=='game'){cur=null;drawDots()}$('#cheer').classList.remove('on');window.scrollTo(0,0)}
 function go(id){if(location.hash.slice(1)===id)route();else location.hash=id}
 function route(){let h=location.hash.slice(1)||'home';
  if(h!=='player')closePlayer();
