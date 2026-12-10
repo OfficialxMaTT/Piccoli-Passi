@@ -254,6 +254,20 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 
 <style>
 .vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fold{box-shadow:0 6px 0 rgba(25,128,111,.25),7px -7px 0 -2px #fff,7px -7px 0 0 var(--fc);margin-top:7px}
+.fcount{position:absolute;right:8px;bottom:8px;background:rgba(43,33,64,.85);color:#fff;border-radius:999px;padding:2px 10px;font:600 13px Fredoka,sans-serif}
+.fold .vt{display:flex;align-items:center;gap:6px}.fold .vt svg{flex:none}
+.fhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.fhead[hidden]{display:none}
+.fhead h3{flex:1;margin:0;font:600 22px/1.1 Fredoka,sans-serif}.fhead .fn{color:#5d5070;font-weight:800}
+.vl li.grp{display:block;padding:0}
+.grp summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 0;cursor:pointer;list-style:none}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary::after{content:"";width:12px;height:12px;border-right:3px solid #2b2140;border-bottom:3px solid #2b2140;transform:rotate(45deg);margin:0 8px 6px;flex:none;transition:transform .2s}
+.grp details[open] summary::after{transform:rotate(-135deg);margin-bottom:0}
+.gbody{padding:0 0 10px 10px;margin-left:4px;border-left:3px solid #eee8f5}
+.gbody .vl{margin:0}
+.gtools{display:grid;gap:4px;margin:4px 0 8px}.gtools label{font-size:14px;margin:6px 0 0;display:flex;flex-direction:column}.gtools input,.gtools select{margin-top:4px;width:100%}
+#cats[hidden]{display:none}
 .vc{border-radius:24px;background:#fff;box-shadow:0 6px 0 rgba(25,128,111,.25);overflow:hidden;text-align:left;display:flex;flex-direction:column}
 .vth{aspect-ratio:16/9;display:grid;place-items:center;position:relative}
 .vth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -330,6 +344,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
   <h2 class="title">I miei video</h2>
   <div id="cats" class="cats" role="group" aria-label="Categorie"></div>
   <div id="vempty" class="empty" hidden><div id="vlina"></div>Qui non ci sono ancora video.<br>Chiedi a mamma o papà!</div>
+  <div id="fhead" class="fhead" hidden></div>
   <div id="vgrid" class="vgrid"></div>
 </section>
 <section id="player" class="scr pad">
@@ -401,6 +416,7 @@ textarea{min-height:88px}
     <label>Categoria</label><div id="vcat" class="catpick" role="group" aria-label="Categoria"></div>
     <div class="acts"><button id="vadd" class="btn">Aggiungi</button></div>
     <div id="vmsg" class="msg" role="status"></div>
+    <label for="vsearch">Cerca tra i video</label><input id="vsearch" type="search" autocomplete="off" placeholder="Scrivi una parola del titolo">
     <ul id="vlist" class="vl"></ul>
     <label style="display:flex;align-items:center;gap:10px;margin-top:14px"><input type="checkbox" id="autonext" style="width:24px;height:24px"> Fai partire da solo il video successivo della stessa categoria</label>
   </div>
@@ -624,7 +640,8 @@ const CATS=[
 const ALL={id:'all',t:'Tutti',c:'#2b2140',v:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#ffc21a"/></svg>'};
 const catOf=id=>CATS.find(c=>c.id===id)||CATS[1];
 vids.forEach(v=>{if(!CATS.some(c=>c.id===v.cat))v.cat='cartoni'});
-const DEMO=[{id:'demo1',t:'Il sole che rimbalza',cat:'canzoni',file:'demo1.mp4',th:'demo1.jpg'},{id:'demo6',t:'La festa dei palloncini',cat:'canzoni',file:'demo6.mp4',th:'demo6.jpg'},{id:'demo2',t:'Lina vola sui fiori',cat:'cartoni',file:'demo2.mp4',th:'demo2.jpg'},{id:'demo3',t:'Bolle nel mare',cat:'cartoni',file:'demo3.mp4',th:'demo3.jpg'},{id:'demo5',t:'Contiamo fino a 5',cat:'imparo',file:'demo5.mp4',th:'demo5.jpg'},{id:'demo4',t:'Buonanotte orsetto',cat:'nanna',file:'demo4.mp4',th:'demo4.jpg'}];
+const DEMO_SRC={'PLdemo-lina':'Lina e i suoi amici','PLdemo-canzoni':'Canzoncine'};
+const DEMO=[{id:'demo1',t:'Il sole che rimbalza',cat:'canzoni',src:'PLdemo-canzoni',file:'demo1.mp4',th:'demo1.jpg'},{id:'demo6',t:'La festa dei palloncini',cat:'canzoni',src:'PLdemo-canzoni',file:'demo6.mp4',th:'demo6.jpg'},{id:'demo2',t:'Lina vola sui fiori',cat:'cartoni',src:'PLdemo-lina',file:'demo2.mp4',th:'demo2.jpg'},{id:'demo3',t:'Bolle nel mare',cat:'cartoni',src:'PLdemo-lina',file:'demo3.mp4',th:'demo3.jpg'},{id:'demo5',t:'Contiamo fino a 5',cat:'imparo',file:'demo5.mp4',th:'demo5.jpg'},{id:'demo4',t:'Buonanotte orsetto',cat:'nanna',file:'demo4.mp4',th:'demo4.jpg'}];
 if(framed&&!vids.length)vids=DEMO.slice();
 let curV=null;
 const PAL=['#ff5a4e','#19a99d','#3d7bff','#9b59f5','#ff9416','#e2508f'];
@@ -633,20 +650,31 @@ function ytId(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\
 function saveV(){LS.set('pp_videos',vids);if(typeof markDirty==='function')markDirty()}
 let vCat=LS.get('pp_vcat','all');if(vCat!=='all'&&!CATS.some(c=>c.id===vCat))vCat='all';
 function drawCats(){$('#cats').innerHTML=[ALL,...CATS].map(c=>{const on=c.id===vCat;return `<button class="cat${on?' on':''}" data-cat="${c.id}" aria-pressed="${on}" style="${on?`background:${c.c}`:''}"><i style="background:${c.id==='all'?'#2b2140':c.c}">${c.v}</i>${c.t}</button>`}).join('')}
-const vcard=(v,i,cls='vc')=>{const c=catOf(v.cat);return `<button class="${cls}" data-v="${i}"><span class="vth" style="background:${c.c}">${v.th||!framed?`<img alt="" src="${thumb(v.id)}">`:''}<span style="position:relative">${PLAY}</span>${cls==='vc'&&vCat==='all'?`<span class="vtag" style="background:${c.c}">${c.t}</span>`:''}</span><span class="vt">${esc(v.t)}</span></button>`};
-function drawVideos(){drawCats();const g=$('#vgrid');const list=vids.map((v,i)=>[v,i]).filter(([v])=>vCat==='all'||v.cat===vCat);
- const em=$('#vempty');em.hidden=list.length>0;em.lastChild.textContent='';
- em.innerHTML=em.innerHTML.replace(/<\/div>[\s\S]*$/,'</div>')+(vids.length?'Qui non ci sono ancora video.<br>Prova un\'altra categoria!':'Qui non ci sono ancora video.<br>Chiedi a mamma o papà!');
- $('#vlina').innerHTML=LINA;
- g.innerHTML=list.map(([v,i])=>vcard(v,i)).join('');
+const vcard=(v,i,cls='vc')=>{const c=catOf(v.cat);return `<button class="${cls}" data-v="${i}"><span class="vth" style="background:${c.c}">${v.th||!framed?`<img alt="" loading="lazy" src="${thumb(v.id)}">`:''}<span style="position:relative">${PLAY}</span>${cls==='vc'&&vCat==='all'&&!vFolder?`<span class="vtag" style="background:${c.c}">${c.t}</span>`:''}</span><span class="vt">${esc(v.t)}</span></button>`};
+let vFolder=null;
+function srcName(k){const x=(()=>{try{return sources}catch(e){return[]}})().find(y=>y.list===k);const n=(x&&(x.label||String(x.name||'').replace(/\s*[-–|]\s*(canale ufficiale|official channel|official)\s*$/i,'')))||DEMO_SRC[k];return n||'Video importati'}
+const FOLD='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#ffc21a"/></svg>';
+const BACKI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
+const fcard=(k,items)=>{const v=items[0][0],c=catOf(v.cat);return `<button class="vc fold" data-f="${esc(k)}" style="--fc:${c.c}"><span class="vth" style="background:${c.c}">${v.th||!framed?`<img alt="" loading="lazy" src="${thumb(v.id)}">`:''}<span class="fcount">${items.length} video</span></span><span class="vt">${FOLD}${esc(srcName(k))}</span></button>`};
+function drawVideos(){drawCats();const g=$('#vgrid'),fh=$('#fhead');const list=vids.map((v,i)=>[v,i]).filter(([v])=>vCat==='all'||v.cat===vCat);
+ if(vFolder&&!list.some(([v])=>v.src===vFolder))vFolder=null;
+ const em=$('#vempty');em.hidden=list.length>0;
+ em.innerHTML='<div id="vlina"></div>'+(vids.length?'Qui non ci sono ancora video.<br>Prova un\'altra categoria!':'Qui non ci sono ancora video.<br>Chiedi a mamma o papà!');
+ $('#vlina').innerHTML=LINA;$('#cats').hidden=!!vFolder;
+ if(vFolder){const items=list.filter(([v])=>v.src===vFolder);fh.hidden=false;
+  fh.innerHTML=`<button class="cat on" data-fback style="background:#2b2140"><i style="background:rgba(255,255,255,.2)">${BACKI}</i>Indietro</button><h3>${esc(srcName(vFolder))}</h3><span class="fn">${items.length} video</span>`;
+  g.innerHTML=items.map(([v,i])=>vcard(v,i)).join('')}
+ else{fh.hidden=true;const m=new Map(),loose=[];for(const it of list){const k=it[0].src;if(k){if(!m.has(k))m.set(k,[]);m.get(k).push(it)}else loose.push(it)}
+  g.innerHTML=[...m].map(([k,items])=>fcard(k,items)).join('')+loose.map(([v,i])=>vcard(v,i)).join('')}
  g.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>im.remove()))}
-$('#vgrid').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;curV=vids[+b.dataset.v];say(curV.t);go('player')});
-$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;vCat=b.dataset.cat;LS.set('pp_vcat',vCat);say(vCat==='all'?'Tutti i video':catOf(vCat).t);drawVideos()});
+$('#fhead').addEventListener('click',e=>{if(!e.target.closest('[data-fback]'))return;vFolder=null;drawVideos();window.scrollTo(0,0)});
+$('#vgrid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){vFolder=f.dataset.f;drawVideos();window.scrollTo(0,0);return}const b=e.target.closest('[data-v]');if(!b)return;curV=vids[+b.dataset.v];say(curV.t);go('player')});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;vCat=b.dataset.cat;vFolder=null;LS.set('pp_vcat',vCat);say(vCat==='all'?'Tutti i video':catOf(vCat).t);drawVideos()});
 /* playlist dello stesso tipo */
-function queue(){if(!curV)return[];const same=vids.filter(v=>v.cat===curV.cat);const i=same.indexOf(curV);return i<0?same.filter(v=>v!==curV):[...same.slice(i+1),...same.slice(0,i)]}
-function drawUpNext(){const q=queue(),c=catOf(curV&&curV.cat),u=$('#upnext');
+function queue(){if(!curV)return[];const same=vids.filter(v=>curV.src?v.src===curV.src:(v.cat===curV.cat&&!v.src));const i=same.indexOf(curV);return i<0?same.filter(v=>v!==curV):[...same.slice(i+1),...same.slice(0,i)]}
+function drawUpNext(){const q=queue().slice(0,12),c=catOf(curV&&curV.cat),u=$('#upnext');
  if(!q.length){u.innerHTML='';return}
- u.innerHTML=`<h3><i style="background:${c.c}"></i>Guarda anche: ${c.t}</h3><div class="unrow">${q.map((v,k)=>vcard(v,vids.indexOf(v),'unc').replace('</span><span class="vt">',k?'</span><span class="vt">':'<span class="nx">Prossimo</span></span><span class="vt">')).join('')}</div>`;
+ u.innerHTML=`<h3><i style="background:${c.c}"></i>Guarda anche: ${esc(curV.src?srcName(curV.src):c.t)}</h3><div class="unrow">${q.map((v,k)=>vcard(v,vids.indexOf(v),'unc').replace('</span><span class="vt">',k?'</span><span class="vt">':'<span class="nx">Prossimo</span></span><span class="vt">')).join('')}</div>`;
  u.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>im.remove()))}
 $('#upnext').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=vids[+b.dataset.v];say(v.t);playNext(v)});
 let autoNext=LS.get('pp_autonext',true)!==false,cdT=null;
@@ -830,15 +858,32 @@ async function ghRecv(force){if(sync.mode!=='recv'||framed)return false;let data
 $('#spull').addEventListener('click',async()=>{if(!readSyncForm())return;if(framed){smsg(ghErr());return}smsg('Controllo…');const ok=await ghRecv(true);smsg(ok?`Video aggiornati ✓ (${vids.length})`:'Nessun video trovato: sul telefono del genitore tocca «Invia al tablet».')});
 setTimeout(()=>ghRecv(),1500);setInterval(()=>{if(!document.hidden)ghRecv()},5*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ghRecv()});
-function drawParent(){drawSync();drawICat();drawSources();drawVoices();drawCatPick();$('#autonext').checked=autoNext;$('#nname').value=NAME;$('#nsay').value=NSAY;$('#vlist').innerHTML=vids.length?vids.map((v,i)=>`<li><span>${esc(v.t)}</span><select data-cat="${i}" aria-label="Categoria">${CATS.map(c=>`<option value="${c.id}"${c.id===v.cat?' selected':''}>${c.t}</option>`).join('')}</select><button class="mini" data-up="${i}" aria-label="Sposta su"${i?'':' disabled'}>⬆</button><button class="mini" data-del="${i}" aria-label="Elimina">✕</button></li>`).join(''):'<li><span>Nessun video ancora.</span></li>';$('#exp').value=JSON.stringify({v:vids,s:sources})}
+let openG=new Set(),vq='';
+const catOpts=sel=>CATS.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${c.t}</option>`).join('');
+const grpRows=items=>items.map(([v,i])=>`<li><span>${esc(v.t)}</span><select data-cat="${i}" aria-label="Categoria">${catOpts(v.cat)}</select>${v.src?'':`<button class="mini" data-up="${i}" aria-label="Sposta su">⬆</button>`}<button class="mini" data-del="${i}" aria-label="Elimina">✕</button></li>`).join('');
+function gBody(k,items){const x=sources.find(y=>y.list===k);return (k?`<div class="gtools"><label>Nome della cartella<input data-gname="${esc(k)}" value="${esc(x?(x.label||srcName(k)):srcName(k))}" autocomplete="off"></label><label>Sposta tutta la cartella in<select data-gcat="${esc(k)}"><option value="">Scegli…</option>${catOpts('')}</select></label></div>`:'')+`<ul class="vl">${grpRows(items)}</ul>`}
+function vGroups(){const m=new Map();vids.forEach((v,i)=>{const k=v.src||'';if(!m.has(k))m.set(k,[]);m.get(k).push([v,i])});return m}
+function drawVList(){const ul=$('#vlist');if(!vids.length){ul.innerHTML='<li><span>Nessun video ancora.</span></li>';return}
+ if(vq){const q=vq.toLowerCase();const r=vids.map((v,i)=>[v,i]).filter(([v])=>v.t.toLowerCase().includes(q));
+  ul.innerHTML=r.length?grpRows(r.slice(0,60))+(r.length>60?`<li><span><small>…e altri ${r.length-60}: scrivi qualcosa in più</small></span></li>`:''):'<li><span>Nessun video trovato.</span></li>';return}
+ const m=vGroups();const keys=[...m.keys()].sort((a,b)=>(a===''?1:0)-(b===''?1:0));
+ ul.innerHTML=keys.map(k=>{const items=m.get(k);const cs=[...new Set(items.map(([v])=>catOf(v.cat).t))].join(', ');
+  return `<li class="grp"><details data-g="${esc(k)}"${openG.has(k)?' open':''}><summary><span><b>${esc(k?srcName(k):'Aggiunti a mano')}</b><br><small>${items.length} video · ${cs}</small></span></summary><div class="gbody">${openG.has(k)?gBody(k,items):''}</div></details></li>`}).join('')}
+$('#vlist').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-g]'))return;const k=d.dataset.g;
+ if(d.open){openG.add(k);const items=vGroups().get(k)||[];d.querySelector('.gbody').innerHTML=gBody(k,items)}else{openG.delete(k);d.querySelector('.gbody').innerHTML=''}},true);
+$('#vsearch').addEventListener('input',()=>{vq=$('#vsearch').value.trim();drawVList()});
+function drawParent(){drawSync();drawICat();drawSources();drawVoices();drawCatPick();$('#autonext').checked=autoNext;$('#nname').value=NAME;$('#nsay').value=NSAY;drawVList();$('#exp').value=JSON.stringify({v:vids,s:sources})}
 $('#autonext').addEventListener('change',()=>{autoNext=$('#autonext').checked;LS.set('pp_autonext',autoNext)});
 $('#vadd').addEventListener('click',()=>{const id=ytId($('#vurl').value),t=$('#vname').value.trim();const m=$('#vmsg');
  if(!id){m.textContent='Link non riconosciuto: copia il link da YouTube con «Condividi».';return}
  if(vids.some(v=>v.id===id)){m.textContent='Questo video è già nella lista.';return}
  vids.push({id,t:t||'Video '+(vids.length+1),cat:addCat});saveV();$('#vurl').value='';$('#vname').value='';m.textContent='Video aggiunto ✓';drawParent()});
-$('#vlist').addEventListener('change',e=>{const s=e.target.closest('[data-cat]');if(!s)return;vids[+s.dataset.cat].cat=s.value;saveV();$('#exp').value=JSON.stringify({v:vids,s:sources})});
+$('#vlist').addEventListener('change',e=>{const gn=e.target.closest('[data-gname]'),gc=e.target.closest('[data-gcat]');
+ if(gn){const k=gn.dataset.gname,x=sources.find(y=>y.list===k);const val=gn.value.trim().slice(0,60);if(x){x.label=val;saveS()}else if(val){sources.push({type:'playlist',list:k,cat:'cartoni',name:'',label:val,last:Date.now()});saveS()}drawVList();return}
+ if(gc){const k=gc.dataset.gcat,val=gc.value;if(!val)return;vids.forEach(v=>{if(v.src===k)v.cat=val});const x=sources.find(y=>y.list===k);if(x)x.cat=val;saveV();saveS();drawVList();return}
+ const s=e.target.closest('[data-cat]');if(!s)return;vids[+s.dataset.cat].cat=s.value;saveV();$('#exp').value=JSON.stringify({v:vids,s:sources})});
 $('#vlist').addEventListener('click',e=>{if(e.target.closest('select'))return;const d=e.target.closest('[data-del]'),u=e.target.closest('[data-up]');
- if(d){const gone=vids.splice(+d.dataset.del,1)[0];if(gone&&gone.src){hidden.push(gone.id);saveH()}}else if(u){const i=+u.dataset.up;if(i>0)[vids[i-1],vids[i]]=[vids[i],vids[i-1]]}else return;saveV();drawParent()});
+ if(d){const gone=vids.splice(+d.dataset.del,1)[0];if(gone&&gone.src){hidden.push(gone.id);saveH()}}else if(u){const i=+u.dataset.up;let j=i-1;while(j>=0&&vids[j].src)j--;if(j>=0)[vids[j],vids[i]]=[vids[i],vids[j]]}else return;saveV();drawVList();$('#exp').value=JSON.stringify({v:vids,s:sources})});
 $('#cpy').addEventListener('click',()=>{const t=$('#exp');try{navigator.clipboard.writeText(t.value).then(()=>{$('#imsg').textContent='Codice copiato ✓'},()=>{t.select();$('#imsg').textContent='Seleziona il testo e copialo a mano.'})}catch(e){t.select()}});
 $('#impb').addEventListener('click',()=>{const m=$('#imsg');let arr;try{arr=JSON.parse($('#imp').value)}catch(e){m.textContent='Codice non valido.';return}
  let srcIn=[];if(arr&&!Array.isArray(arr)&&Array.isArray(arr.v)){srcIn=Array.isArray(arr.s)?arr.s:[];arr=arr.v}
@@ -938,7 +983,7 @@ $('#ntest').addEventListener('click',()=>say(`Brava ${$('#nsay').value.trim()||N
 /* ---------- home e navigazione ---------- */
 $('#lina').innerHTML=LINA;$('#vlina').innerHTML=LINA;
 $('#tiles').innerHTML=TILES.map(t=>`<button class="tile" data-go="${t.id}"><span class="ic" style="background:${t.bg}">${t.v}</span><b>${t.t}</b></button>`).join('')+`<button class="wide" data-go="videos">${TV}<b>I miei video</b></button>`;
-$('#tiles').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const t=TILES.find(x=>x.id===b.dataset.go);if(t)say(t.t);else hush();go(b.dataset.go)});
+$('#tiles').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const t=TILES.find(x=>x.id===b.dataset.go);if(t)say(t.t);else{hush();vFolder=null}go(b.dataset.go)});
 $('#lina').addEventListener('click',()=>say(`Ciao ${NSAY}! Sono Lina. A cosa giochiamo oggi?`));
 $('#homeb').addEventListener('click',()=>go('home'));
 const SPK_ON='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg>';
