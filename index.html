@@ -262,7 +262,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .empty svg{width:110px;height:118px;margin:0 auto 8px}
 .pwrap{position:relative;aspect-ratio:16/9;width:100%;border-radius:24px;overflow:hidden;background:#000;box-shadow:var(--sh)}
 .vbox{position:absolute;inset:0}
-.vbox video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.vbox video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
 .vbox iframe,.vbox>div{width:100%;height:100%;border:0;display:block}
 .shield{position:absolute;inset:0;z-index:2}
 .pcover{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#fff;background:#1b2340 center/cover no-repeat;padding:12px}
@@ -282,6 +282,14 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .pctl{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:16px}
 .pctl .nb{width:64px;height:64px}
 .pctl .nb.big{width:84px;height:84px}
+.pctl{gap:16px}
+#player.fs .pstage{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#player.fs .pwrap{flex:1;aspect-ratio:auto;border-radius:0;box-shadow:none}
+#player.fs .pbar{margin:8px 20px 0;background:rgba(255,255,255,.2)}
+#player.fs .pctl{margin:8px 0 10px;gap:14px}
+#player.fs .pctl .nb{width:52px;height:52px;background:rgba(255,255,255,.9);box-shadow:none}
+#player.fs .pctl .nb.big{width:62px;height:62px;background:var(--ink);box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+@media (orientation:portrait){#player.fs .pstage{inset:auto;left:0;top:0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
 @media (orientation:landscape) and (max-height:520px){#player{max-width:none;padding-bottom:6px}#player .pwrap{aspect-ratio:auto;height:calc(100vh - 182px)}#vtitle{display:none}.pctl{margin-top:8px;gap:16px}.pctl .nb{width:52px;height:52px}.pctl .nb.big{width:60px;height:60px}.pbar{margin-top:8px}}
 .note{background:#fff;border-radius:24px;padding:20px;font-size:18px}
 #vtitle{font-size:28px;margin-top:16px}
@@ -292,6 +300,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
   <div id="vgrid" class="vgrid"></div>
 </section>
 <section id="player" class="scr pad">
+  <div class="pstage" id="pstage">
   <div class="pwrap">
     <div id="vbox" class="vbox"></div>
     <div id="shield" class="shield" aria-hidden="true"></div>
@@ -302,6 +311,8 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
     <button id="back10" class="nb" aria-label="Indietro di 10 secondi"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 4v7h7"/></svg></button>
     <button id="pp" class="nb big dark" aria-label="Pausa"></button>
     <button id="fwd10" class="nb" aria-label="Avanti di 10 secondi"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    <button id="fsb" class="nb" aria-label="Tutto schermo"></button>
+  </div>
   </div>
   <h2 id="vtitle"></h2>
 </section>
@@ -558,7 +569,7 @@ function cover(kind){const c=$('#pcover');if(!kind){c.classList.remove('on');c.i
  else if(kind==='preview')h='<p>In questa anteprima i video non si aprono.<br>Provali dal sito su GitHub.</p>';
  c.innerHTML=h;c.classList.add('on')}
 function tick(){clearInterval(ptimer);ptimer=setInterval(()=>{try{const d=ytp.getDuration(),t=ytp.getCurrentTime();if(d>0)$('#pfill').style.width=Math.min(100,t/d*100)+'%'}catch(e){}},400)}
-function closePlayer(){clearInterval(ptimer);if(ytp){try{ytp.destroy()}catch(e){}ytp=null}$('#vbox').innerHTML='';cover(null);$('#pfill').style.width='0';setPP(false)}
+function closePlayer(){if(typeof fsExit==='function')fsExit();clearInterval(ptimer);if(ytp){try{ytp.destroy()}catch(e){}ytp=null}$('#vbox').innerHTML='';cover(null);$('#pfill').style.width='0';setPP(false)}
 const ST={ENDED:0,PLAYING:1,PAUSED:2};
 function demoPlayer(v){const el=document.createElement('video');el.setAttribute('playsinline','');el.playsInline=true;el.preload='auto';
  el.addEventListener('playing',()=>onState({data:1}));el.addEventListener('pause',()=>{if(!el.ended)onState({data:2})});el.addEventListener('ended',()=>onState({data:0}));el.addEventListener('error',()=>{setPP(false);cover('error')});
@@ -584,6 +595,18 @@ $('#shield').addEventListener('click',()=>{if(ytp&&playing){try{ytp.pauseVideo()
 $('#pp').addEventListener('click',()=>{if(!ytp)return;try{playing?ytp.pauseVideo():ytp.playVideo()}catch(e){}});
 const seek=d=>{if(!ytp)return;try{ytp.seekTo(Math.max(0,ytp.getCurrentTime()+d),true)}catch(e){}};
 $('#back10').addEventListener('click',()=>seek(-10));$('#fwd10').addEventListener('click',()=>seek(10));
+const IC_FS='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const IC_FSX='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+const isIOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let fsOn=false;
+function drawFs(){const b=$('#fsb');b.innerHTML=fsOn?IC_FSX:IC_FS;b.setAttribute('aria-label',fsOn?'Esci dal tutto schermo':'Tutto schermo')}
+function fsEnter(){fsOn=true;$('#player').classList.add('fs');drawFs();
+ if(!isIOS&&!framed){const el=$('#pstage');try{const r=el.requestFullscreen&&el.requestFullscreen();if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}}
+function fsExit(){if(!fsOn)return;fsOn=false;$('#player').classList.remove('fs');drawFs();
+ try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}try{screen.orientation.unlock()}catch(e){}}
+$('#fsb').addEventListener('click',()=>fsOn?fsExit():fsEnter());
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsOn&&!isIOS){fsOn=false;$('#player').classList.remove('fs');drawFs()}});
+drawFs();
 setPP(false);
 
 /* ---------- area genitori ---------- */
