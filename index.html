@@ -260,8 +260,29 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
 .vt{padding:8px 12px 12px;font:600 17px/1.15 Fredoka,sans-serif}
 .empty{background:#fff;border-radius:26px;padding:24px;text-align:center;font:500 20px/1.3 Fredoka,sans-serif;box-shadow:var(--sh)}
 .empty svg{width:110px;height:118px;margin:0 auto 8px}
-.vbox{aspect-ratio:16/9;width:100%;border-radius:24px;overflow:hidden;background:#000;box-shadow:var(--sh)}
-.vbox iframe{width:100%;height:100%;border:0;display:block}
+.pwrap{position:relative;aspect-ratio:16/9;width:100%;border-radius:24px;overflow:hidden;background:#000;box-shadow:var(--sh)}
+.vbox{position:absolute;inset:0}
+.vbox video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.vbox iframe,.vbox>div{width:100%;height:100%;border:0;display:block}
+.shield{position:absolute;inset:0;z-index:2}
+.pcover{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#fff;background:#1b2340 center/cover no-repeat;padding:12px}
+.pcover.on{display:flex}
+.pcover::before{content:"";position:absolute;inset:0;background:rgba(27,35,64,.55)}
+.pcover>*{position:relative}
+.pcover p{margin:0;font:600 clamp(18px,5vw,24px)/1.15 Fredoka,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.bigplay{width:88px;height:88px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.bigplay:active{transform:scale(.94)}
+.erow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ebtn{min-height:52px;padding:8px 20px;border-radius:999px;background:#fff;color:var(--ink);font:600 19px Fredoka,sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.25);display:inline-flex;align-items:center;gap:8px}
+.ebtn.go{background:var(--ok);color:#fff}
+.ethumbs{display:flex;gap:10px;justify-content:center}
+.eth{width:min(130px,30vw);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--teal) center/cover;box-shadow:0 0 0 3px #fff;position:relative}
+.pbar{height:12px;border-radius:999px;background:rgba(43,33,64,.15);margin:16px 4px 0;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .4s linear}
+.pctl{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:16px}
+.pctl .nb{width:64px;height:64px}
+.pctl .nb.big{width:84px;height:84px}
+@media (orientation:landscape) and (max-height:520px){#player{max-width:none;padding-bottom:6px}#player .pwrap{aspect-ratio:auto;height:calc(100vh - 182px)}#vtitle{display:none}.pctl{margin-top:8px;gap:16px}.pctl .nb{width:52px;height:52px}.pctl .nb.big{width:60px;height:60px}.pbar{margin-top:8px}}
 .note{background:#fff;border-radius:24px;padding:20px;font-size:18px}
 #vtitle{font-size:28px;margin-top:16px}
 </style>
@@ -271,7 +292,17 @@ header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px;max-width:
   <div id="vgrid" class="vgrid"></div>
 </section>
 <section id="player" class="scr pad">
-  <div id="vbox" class="vbox"></div>
+  <div class="pwrap">
+    <div id="vbox" class="vbox"></div>
+    <div id="shield" class="shield" aria-hidden="true"></div>
+    <div id="pcover" class="pcover"></div>
+  </div>
+  <div class="pbar" aria-hidden="true"><i id="pfill"></i></div>
+  <div class="pctl">
+    <button id="back10" class="nb" aria-label="Indietro di 10 secondi"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 4v7h7"/></svg></button>
+    <button id="pp" class="nb big dark" aria-label="Pausa"></button>
+    <button id="fwd10" class="nb" aria-label="Avanti di 10 secondi"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  </div>
   <h2 id="vtitle"></h2>
 </section>
 
@@ -497,18 +528,63 @@ $('#sread').addEventListener('click',()=>say(STORIES[sI].p[sP][1],true));
 let vids=LS.get('pp_videos',[]);if(!Array.isArray(vids))vids=[];
 const IDRE=/^[\w-]{11}$/;
 vids=vids.filter(v=>v&&IDRE.test(v.id));
+const DEMO=[{id:'demo1',t:'Il sole che rimbalza',file:'demo1.mp4',th:'demo1.jpg'},{id:'demo2',t:'Lina vola sui fiori',file:'demo2.mp4',th:'demo2.jpg'},{id:'demo3',t:'Bolle nel mare',file:'demo3.mp4',th:'demo3.jpg'}];
+if(framed&&!vids.length)vids=DEMO.slice();
 let curV=null;
 const PAL=['#ff5a4e','#19a99d','#3d7bff','#9b59f5','#ff9416','#e2508f'];
 const PLAY='<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#fff" opacity=".92"/><path d="M23 17v22l18-11z" fill="#2b2140"/></svg>';
 function ytId(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:(IDRE.test(u)?u:null)}
 function saveV(){LS.set('pp_videos',vids)}
 function drawVideos(){const g=$('#vgrid');$('#vempty').hidden=vids.length>0;
- g.innerHTML=vids.map((v,i)=>`<button class="vc" data-v="${i}"><span class="vth" style="background:${PAL[i%PAL.length]}">${framed?'':`<img alt="" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg">`}<span style="position:relative">${PLAY}</span></span><span class="vt">${esc(v.t)}</span></button>`).join('');
+ g.innerHTML=vids.map((v,i)=>`<button class="vc" data-v="${i}"><span class="vth" style="background:${PAL[i%PAL.length]}">${v.th||!framed?`<img alt="" src="${thumb(v.id)}">`:''}<span style="position:relative">${PLAY}</span></span><span class="vt">${esc(v.t)}</span></button>`).join('');
  g.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>im.remove()))}
 $('#vgrid').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;curV=vids[+b.dataset.v];say(curV.t);go('player')});
-function openPlayer(){$('#vtitle').textContent=curV.t;
- if(framed){$('#vbox').outerHTML='<div id="vbox" class="note">In questa anteprima i video non si aprono. Funzionano nell\'app installata sul telefono.</div>';return}
- const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${curV.id}?rel=0&modestbranding=1&playsinline=1&autoplay=1&iv_load_policy=3`;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title=curV.t;$('#vbox').replaceChildren(f)}
+const IC_PLAY='<svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg>';
+const IC_PAUSE='<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg>';
+const BIG_PLAY='<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#2b2140"/></svg>';
+let ytp=null,ytQ=[],ptimer=null,playing=false;
+function loadYT(cb){if(window.YT&&YT.Player){cb();return}ytQ.push(cb);if(document.getElementById('ytapi'))return;const sc=document.createElement('script');sc.id='ytapi';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);window.onYouTubeIframeAPIReady=()=>{ytQ.splice(0).forEach(f=>f())}}
+const thumb=id=>{const d=DEMO.find(x=>x.id===id);return d?d.th:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`};
+function setPP(on){playing=on;const b=$('#pp');b.innerHTML=on?IC_PAUSE:IC_PLAY;b.setAttribute('aria-label',on?'Pausa':'Guarda')}
+function cover(kind){const c=$('#pcover');if(!kind){c.classList.remove('on');c.innerHTML='';return}
+ c.style.backgroundImage=(curV&&(curV.th||!framed)&&kind!=='error')?`url(${thumb(curV.id)})`:'none';
+ let h='';
+ if(kind==='loading')h='<p>Un attimo…</p>';
+ else if(kind==='start')h=`<button class="bigplay" data-act="play" aria-label="Guarda">${BIG_PLAY}</button><p>Tocca per guardare</p>`;
+ else if(kind==='pause')h=`<button class="bigplay" data-act="play" aria-label="Continua">${BIG_PLAY}</button><p>In pausa</p>`;
+ else if(kind==='end'){const others=shuf(vids.filter(v=>v!==curV)).slice(0,2);
+  h=`<p>Finito! Ti è piaciuto?</p><div class="erow"><button class="ebtn go" data-act="replay">↺ Rivedi</button><button class="ebtn" data-act="list">Altri video</button></div>`+(others.length?`<div class="ethumbs">${others.map(v=>`<button class="eth" data-act="v" data-id="${v.id}" aria-label="${esc(v.t)}" style="background-image:url(${thumb(v.id)})"></button>`).join('')}</div>`:'')}
+ else if(kind==='error')h='<p>Questo video non si può guardare qui.<br>Chiedi a mamma o papà!</p><div class="erow"><button class="ebtn" data-act="list">Altri video</button></div>';
+ else if(kind==='preview')h='<p>In questa anteprima i video non si aprono.<br>Provali dal sito su GitHub.</p>';
+ c.innerHTML=h;c.classList.add('on')}
+function tick(){clearInterval(ptimer);ptimer=setInterval(()=>{try{const d=ytp.getDuration(),t=ytp.getCurrentTime();if(d>0)$('#pfill').style.width=Math.min(100,t/d*100)+'%'}catch(e){}},400)}
+function closePlayer(){clearInterval(ptimer);if(ytp){try{ytp.destroy()}catch(e){}ytp=null}$('#vbox').innerHTML='';cover(null);$('#pfill').style.width='0';setPP(false)}
+const ST={ENDED:0,PLAYING:1,PAUSED:2};
+function demoPlayer(v){const el=document.createElement('video');el.setAttribute('playsinline','');el.playsInline=true;el.preload='auto';
+ el.addEventListener('playing',()=>onState({data:1}));el.addEventListener('pause',()=>{if(!el.ended)onState({data:2})});el.addEventListener('ended',()=>onState({data:0}));el.addEventListener('error',()=>{setPP(false);cover('error')});
+ el.src=v.file;$('#vbox').replaceChildren(el);
+ return{playVideo(){const r=el.play();if(r&&r.catch)r.catch(()=>{})},pauseVideo(){el.pause()},seekTo(t){el.currentTime=t},getCurrentTime(){return el.currentTime},getDuration(){return el.duration||0},destroy(){try{el.pause();el.removeAttribute('src');el.load()}catch(e){}}}}
+function onState(e){const S=ST;
+ if(e.data===S.PLAYING){cover(null);setPP(true);tick()}
+ else if(e.data===S.PAUSED){setPP(false);cover('pause')}
+ else if(e.data===S.ENDED){setPP(false);clearInterval(ptimer);$('#pfill').style.width='100%';cover('end');const p=praise();say(`Finito! Ti è piaciuto, ${NSAY}?`)}}
+function openPlayer(){closePlayer();$('#vtitle').textContent=curV.t;
+ if(curV.file){ytp=demoPlayer(curV);cover('start');return}
+ if(framed){cover('preview');return}
+ cover('loading');$('#vbox').innerHTML='<div id="yt"></div>';const myV=curV;
+ loadYT(()=>{if(curV!==myV||!$('#player').classList.contains('on'))return;
+  try{ytp=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:curV.id,playerVars:{controls:0,rel:0,modestbranding:1,playsinline:1,disablekb:1,fs:0,iv_load_policy:3,cc_load_policy:0,autoplay:0},events:{onReady:()=>cover('start'),onStateChange:onState,onError:()=>{setPP(false);cover('error')}}})}catch(err){cover('error')}});
+ setTimeout(()=>{if(curV===myV&&!ytp&&$('#player').classList.contains('on'))cover('error')},10000)}
+$('#pcover').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='play'&&ytp){try{ytp.playVideo()}catch(err){}}
+ else if(a==='replay'&&ytp){try{ytp.seekTo(0,true);ytp.playVideo()}catch(err){}}
+ else if(a==='list')go('videos');
+ else if(a==='v'){const v=vids.find(x=>x.id===b.dataset.id);if(v){curV=v;say(v.t);openPlayer()}}});
+$('#shield').addEventListener('click',()=>{if(ytp&&playing){try{ytp.pauseVideo()}catch(e){}}});
+$('#pp').addEventListener('click',()=>{if(!ytp)return;try{playing?ytp.pauseVideo():ytp.playVideo()}catch(e){}});
+const seek=d=>{if(!ytp)return;try{ytp.seekTo(Math.max(0,ytp.getCurrentTime()+d),true)}catch(e){}};
+$('#back10').addEventListener('click',()=>seek(-10));$('#fwd10').addEventListener('click',()=>seek(10));
+setPP(false);
 
 /* ---------- area genitori ---------- */
 let parentOK=false,holdT=null;
@@ -643,7 +719,7 @@ drawMute();
 function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);document.body.className='b-'+id;$('#homeb').hidden=id==='home';$('#mute').hidden=id!=='home';if(id!=='game'){cur=null;drawDots()}$('#cheer').classList.remove('on');window.scrollTo(0,0)}
 function go(id){if(location.hash.slice(1)===id)route();else location.hash=id}
 function route(){let h=location.hash.slice(1)||'home';
- if(h!=='player'){const vb=$('#vbox');if(vb)vb.outerHTML='<div id="vbox" class="vbox"></div>'}
+ if(h!=='player')closePlayer();
  if(h!=='parent')parentOK=false;
  if(GAMES[h]){show('game');startGame(h);return}
  if(h==='memory'){newMem();show('mem');return}
