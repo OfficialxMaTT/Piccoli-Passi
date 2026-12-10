@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Piccoli Passi</title>
+<meta name="claude:search" content="App per bambini piccoli con giochi educativi (colori, animali, numeri, forme, memory), storie illustrate lette ad alta voce e una raccolta di video scelti dal genitore. Grandi pulsanti colorati su fondo giallo sole, pensata per il telefono, con un'area genitori protetta. Simile a un'app educativa prescolare.">
+<meta name="theme-color" content="#ffd84d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Piccoli Passi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* VOICE: allegra, tenera, poche parole, tutto parlato ad alta voce
+   IDEA: una scatola di giochi colorata, ogni tasto è un mattoncino grande
+   PICTURE: i giochi stessi, a tutto schermo, con figure enormi
+   COLOUR and TYPE: giallo sole, corallo, verde acqua, blu; Baloo 2 tondeggiante
+   LAYOUT: barra in alto (casa, stelline, lucchetto), sotto una griglia di mattoncini */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1b2340);--card:light-dark(#fffdf6,#2a3560);--ink:light-dark(#2b2140,#fff6dc);--soft:light-dark(#6b5d7a,#c9c3e0);--a:#ff6b5b;--b:#19a99d;--c:#3d7bff;--d:#9b59f5;--e:#ff9416;--sh:0 7px 0 rgba(0,0,0,.16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.4 'Baloo 2',ui-rounded,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--c);outline-offset:3px}
+.scr{display:none;padding:8px max(4vw,14px) 40px;max-width:900px;margin:0 auto}.scr.on{display:block}
+h1,h2{font-weight:800;line-height:1.05;margin:10px 0 16px;text-wrap:balance}h1{font-size:clamp(30px,8vw,44px)}h2{font-size:28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(4vw,14px);max-width:900px;margin:0 auto;background:var(--bg)}
+.round{width:58px;height:58px;border-radius:50%;background:var(--card);font-size:28px;box-shadow:var(--sh);display:grid;place-items:center}
+.round:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.16)}
+.round[hidden]{visibility:hidden;display:grid}
+.stars{background:var(--card);border-radius:40px;padding:6px 20px;font-weight:800;font-size:26px;display:flex;gap:8px;align-items:center;box-shadow:var(--sh)}
+.stars.pop{animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.25)}}
+.lock{position:relative;overflow:hidden;font-size:22px;opacity:.75}
+.lock::after{content:"";position:absolute;inset:0;background:var(--c);opacity:.35;transform:scaleY(0);transform-origin:bottom}
+.lock.hold::after{transform:scaleY(1);transition:transform 1.5s linear}
+</style>
+<header>
+  <button id="homeb" class="round" aria-label="Torna a casa" hidden>🏠</button>
+  <div class="stars" aria-label="Stelline"><span>⭐</span><b id="st">0</b></div>
+  <button id="lock" class="round lock" aria-label="Area genitori: tieni premuto">🔒</button>
+</header>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px}
+.tile{aspect-ratio:1;border-radius:30px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;inset:auto -20% 55% -20%;height:70%;background:rgba(255,255,255,.16);border-radius:50%}
+.tile .em{font-size:clamp(56px,17vw,78px);line-height:1;filter:drop-shadow(0 4px 0 rgba(0,0,0,.15))}
+.tile b{font-size:24px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.tile:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.16)}
+</style>
+<section id="home" class="scr on">
+  <h1>Ciao! A cosa giochiamo?</h1>
+  <div id="tiles" class="tiles"></div>
+</section>
+
+<style>
+.prompt{background:var(--card);border-radius:30px;padding:18px 16px;text-align:center;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:var(--sh);position:relative}
+.ptxt{font-size:clamp(24px,7vw,34px);font-weight:800;line-height:1.1}
+.again{position:absolute;top:10px;right:10px;width:48px;height:48px;border-radius:50%;background:var(--bg);font-size:22px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:clamp(40px,12vw,58px);line-height:1}
+.row span{border-radius:16px;padding:2px;transition:transform .2s}
+.row span.cnt{transform:scale(1.15);background:rgba(61,123,255,.18)}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.ch{aspect-ratio:1;border-radius:30px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:clamp(48px,15vw,90px);font-weight:800;line-height:1}
+.ch svg{width:72%;height:72%}
+.ch.col{border:6px solid var(--card)}
+.ch.ok{outline:7px solid #2bb24c;animation:pop .5s}
+.ch.no{animation:wig .45s}
+@keyframes wig{20%,60%{transform:rotate(-7deg)}40%,80%{transform:rotate(7deg)}}
+.cf{position:fixed;top:-24px;width:12px;height:18px;border-radius:4px;z-index:60;pointer-events:none;animation:fall 1.5s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(600deg)}}
+</style>
+<section id="game" class="scr">
+  <div class="prompt"><button class="again" id="rep" aria-label="Ripeti">🔊</button><div id="pr"></div></div>
+  <div id="ch" class="choices"></div>
+</section>
+
+<style>
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:8px}
+.mc{aspect-ratio:3/4;border-radius:24px;background:var(--d);color:#fff;font-size:clamp(44px,14vw,80px);font-weight:800;box-shadow:var(--sh)}
+.mc.up{background:var(--card);color:var(--ink)}
+.mc.done{background:#c9f2d0;opacity:.85}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:18px;background:var(--c);color:#fff;font-weight:800;font-size:19px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.btn.alt{background:var(--card);color:var(--ink)}
+.center{text-align:center;margin-top:22px}
+</style>
+<section id="mem" class="scr">
+  <h2>Trova le coppie!</h2>
+  <div id="mgrid" class="mgrid"></div>
+  <div class="center"><button id="memnew" class="btn">🔄 Ancora!</button></div>
+</section>
+
+<style>
+.slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.sc{display:flex;align-items:center;gap:14px;padding:14px;border-radius:26px;background:var(--card);box-shadow:var(--sh);text-align:left}
+.sc .em{font-size:54px;width:86px;height:86px;border-radius:22px;display:grid;place-items:center;flex:none}
+.sc b{font-size:22px;font-weight:800;line-height:1.1}
+.scene{border-radius:30px;min-height:min(40vh,320px);display:grid;place-items:center;font-size:clamp(84px,28vw,160px);line-height:1;box-shadow:var(--sh);text-align:center}
+.stxt{font-size:clamp(20px,5.4vw,25px);line-height:1.35;background:var(--card);border-radius:26px;padding:18px 20px;margin-top:16px;box-shadow:var(--sh);min-height:110px}
+.snav{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.snav .round{width:72px;height:72px;font-size:32px}
+.snav .round:disabled{opacity:.3}
+#pg{font-weight:800;font-size:20px;color:var(--soft)}
+</style>
+<section id="stories" class="scr">
+  <h2>Storie</h2>
+  <div id="slist" class="slist"></div>
+</section>
+<section id="story" class="scr">
+  <div id="scene" class="scene"></div>
+  <div id="stxt" class="stxt"></div>
+  <div class="snav"><button id="prev" class="round" aria-label="Indietro">◀</button><button id="sread" class="round" aria-label="Leggi">🔊</button><span id="pg"></span><button id="next" class="round" aria-label="Avanti">▶</button></div>
+</section>
+
+<style>
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.vc{border-radius:24px;background:var(--card);box-shadow:var(--sh);overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.th{aspect-ratio:16/9;display:grid;place-items:center;color:#fff;font-size:44px;position:relative}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vt{padding:8px 12px 12px;font-weight:700;font-size:18px;line-height:1.15}
+.empty{background:var(--card);border-radius:26px;padding:26px;text-align:center;font-size:20px;box-shadow:var(--sh)}
+.empty .em{font-size:64px}
+.vbox{aspect-ratio:16/9;width:100%;border-radius:22px;overflow:hidden;background:#000;box-shadow:var(--sh)}
+.vbox iframe{width:100%;height:100%;border:0;display:block}
+.note{background:var(--card);border-radius:22px;padding:20px;font-size:18px}
+#vtitle{margin-top:16px}
+</style>
+<section id="videos" class="scr">
+  <h2>Video</h2>
+  <div id="vempty" class="empty" hidden><div class="em">📺</div>Qui non ci sono ancora video.<br>Chiedi a mamma o papà di aggiungerne qualcuno!</div>
+  <div id="vgrid" class="vgrid"></div>
+</section>
+<section id="player" class="scr">
+  <div id="vbox" class="vbox"></div>
+  <h2 id="vtitle"></h2>
+</section>
+
+<style>
+.panel{background:var(--card);border-radius:24px;padding:18px;margin-bottom:16px;box-shadow:0 4px 0 rgba(0,0,0,.08);-webkit-user-select:text;user-select:text}
+.panel h3{margin:0 0 10px;font-size:21px}
+.panel p{margin:6px 0;color:var(--soft);font-size:16px}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input,textarea{width:100%;font:16px/1.4 system-ui,sans-serif;padding:12px;border-radius:14px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--bg);color:var(--ink)}
+textarea{min-height:90px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.vl{list-style:none;padding:0;margin:10px 0 0}
+.vl li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.vl li span{flex:1;overflow-wrap:anywhere}
+.mini{width:44px;height:44px;border-radius:12px;background:var(--bg);font-size:18px;flex:none}
+.msg{font-weight:700;min-height:1.4em;margin-top:8px}
+.gate{position:fixed;inset:0;z-index:70;background:rgba(20,16,40,.55);display:grid;place-items:center;padding:20px}
+.gate[hidden]{display:none}
+.gbox{background:var(--card);border-radius:28px;padding:22px;max-width:360px;width:100%;text-align:center}
+.gbox p{font-size:18px;margin:0 0 6px}
+.gq{font-size:38px;font-weight:800}
+.gbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.gbtns button{min-height:60px;border-radius:16px;background:var(--bg);font-size:26px;font-weight:800}
+</style>
+<section id="parent" class="scr">
+  <h2>Area genitori</h2>
+  <div class="panel">
+    <h3>Aggiungi un video di YouTube</h3>
+    <label for="vurl">Link del video</label><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/...">
+    <label for="vname">Titolo da mostrare</label><input id="vname" autocomplete="off" placeholder="Es. La canzone dei colori">
+    <div class="acts"><button id="vadd" class="btn">➕ Aggiungi</button></div>
+    <div id="vmsg" class="msg" role="status"></div>
+    <ul id="vlist" class="vl"></ul>
+  </div>
+  <div class="panel">
+    <h3>Copia la lista su un altro telefono</h3>
+    <p>Copia il codice qui sotto e incollalo nell'app sull'altro telefono, poi tocca «Importa».</p>
+    <textarea id="exp" readonly></textarea>
+    <div class="acts"><button id="cpy" class="btn alt">📋 Copia codice</button></div>
+    <label for="imp">Incolla qui un codice</label><textarea id="imp"></textarea>
+    <div class="acts"><button id="impb" class="btn alt">📥 Importa</button></div>
+    <div id="imsg" class="msg" role="status"></div>
+  </div>
+  <div class="panel">
+    <h3>Consigli</h3>
+    <p><b>Bloccare il telefono sull'app.</b> iPhone: Impostazioni → Accessibilità → Accesso guidato, poi tripla pressione del tasto laterale dentro l'app. Android: Impostazioni → Sicurezza → Blocco app su schermo (o «Fissa app»).</p>
+    <p><b>Video.</b> Servono internet e video che permettono l'incorporamento. Alla fine YouTube può proporre altri video dello stesso canale.</p>
+    <div class="acts"><button id="rst" class="btn alt">⭐ Azzera stelline</button></div>
+  </div>
+</section>
+
+<div id="gate" class="gate" hidden>
+  <div class="gbox" role="dialog" aria-label="Domanda per i genitori">
+    <p>Domanda per i grandi:</p>
+    <div id="gq" class="gq"></div>
+    <div id="gb" class="gbtns"></div>
+    <button id="gx" class="btn alt">Chiudi</button>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=n=>Math.floor(Math.random()*n);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,k)=>shuf(a).slice(0,k);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+
+/* voce */
+const hasTTS='speechSynthesis' in window;
+let voice=null;
+const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^it/i.test(v.lang));voice=vs.find(v=>/Alice|Federica|Elsa|Google/i.test(v.name))||vs[0]||null}catch(e){}};
+if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t){if(!hasTTS)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[«»]/g,''));u.lang='it-IT';if(voice)u.voice=voice;u.rate=.88;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
+
+/* stelline */
+let stars=+LS.get('pp_stars',0)||0;
+const drawStars=()=>{$('#st').textContent=stars};
+function addStar(){stars++;LS.set('pp_stars',stars);drawStars();const s=$('.stars');s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop')}
+function confetti(){const cols=['#ff6b5b','#19a99d','#3d7bff','#9b59f5','#ff9416','#ffd60a'];for(let i=0;i<26;i++){const d=document.createElement('i');d.className='cf';d.style.left=R(100)+'vw';d.style.background=cols[R(cols.length)];d.style.animationDelay=(Math.random()*.35)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2100)}}
+const PRAISE=['Brava!','Bravissima!','Che brava!','Esatto!','Super!','Evviva!'];
+
+/* dati */
+const TILES=[
+ {id:'colori',e:'🎨',t:'Colori',c:'var(--a)'},
+ {id:'animali',e:'🐮',t:'Animali',c:'var(--b)'},
+ {id:'contiamo',e:'🍎',t:'Contiamo',c:'var(--e)'},
+ {id:'forme',e:'🔺',t:'Forme',c:'var(--c)'},
+ {id:'memory',e:'🃏',t:'Memory',c:'var(--d)'},
+ {id:'stories',e:'📖',t:'Storie',c:'#e2508f'},
+ {id:'videos',e:'📺',t:'Video',c:'#24897f'}];
+const COLORS=[{n:'rosso',a:'il ',c:'#e63946'},{n:'giallo',a:'il ',c:'#ffd60a'},{n:'blu',a:'il ',c:'#1d6fe0'},{n:'verde',a:'il ',c:'#2bb24c'},{n:'arancione',a:"l'",c:'#ff8c1a'},{n:'viola',a:'il ',c:'#8e44ad'},{n:'rosa',a:'il ',c:'#ff7eb6'},{n:'marrone',a:'il ',c:'#8b5a2b'}];
+const ANIMALS=[{e:'🐱',n:'gatto',a:'il ',s:'miao miao'},{e:'🐶',n:'cane',a:'il ',s:'bau bau'},{e:'🐮',n:'mucca',a:'la ',s:'muuu'},{e:'🐷',n:'maiale',a:'il ',s:'oink oink'},{e:'🐑',n:'pecora',a:'la ',s:'beee'},{e:'🐴',n:'cavallo',a:'il ',s:'iiih'},{e:'🐔',n:'gallina',a:'la ',s:'coccodè'},{e:'🦆',n:'papera',a:'la ',s:'qua qua'},{e:'🐸',n:'rana',a:'la ',s:'cra cra'},{e:'🦁',n:'leone',a:'il ',s:'roaaar'},{e:'🐝',n:'ape',a:"l'",s:'bzzz'},{e:'🐵',n:'scimmia',a:'la ',s:'uh uh ah ah'}];
+const THINGS=[{e:'🍎',p:'mele',q:'Quante'},{e:'🍌',p:'banane',q:'Quante'},{e:'🍓',p:'fragole',q:'Quante'},{e:'🐞',p:'coccinelle',q:'Quante'},{e:'⭐',p:'stelle',q:'Quante'},{e:'🎈',p:'palloncini',q:'Quanti'},{e:'🐟',p:'pesciolini',q:'Quanti'}];
+const W=['zero','uno','due','tre','quattro','cinque'];
+const SHAPES=[{n:'cerchio',a:'il ',c:'#e63946',p:'<circle cx="50" cy="50" r="42"/>'},{n:'quadrato',a:'il ',c:'#1d6fe0',p:'<rect x="10" y="10" width="80" height="80" rx="6"/>'},{n:'triangolo',a:'il ',c:'#2bb24c',p:'<path d="M50 8 94 90H6z"/>'},{n:'stella',a:'la ',c:'#ffb703',p:'<path d="M50 4 62 37 97 37 69 58 80 93 50 72 20 93 31 58 3 37 38 37z"/>'},{n:'cuore',a:'il ',c:'#ff4d8d',p:'<path d="M50 90C19 67 5 51 5 32 5 18 16 8 29 8c9 0 17 5 21 12 4-7 12-12 21-12 13 0 24 10 24 24 0 19-14 35-45 58z"/>'},{n:'rombo',a:'il ',c:'#8e44ad',p:'<path d="M50 4 92 50 50 96 8 50z"/>'}];
+const STORIES=[
+ {t:'La coccinella Lina',c:'#c9f2d0',p:[
+  ['🐞','C\'era una volta una piccola coccinella di nome Lina. Lina aveva sette puntini neri sulla schiena.'],
+  ['🍃','Un giorno il vento soffiò forte forte. Fiuuu! E Lina si accorse che le mancava un puntino!'],
+  ['🐌','«Lumaca, hai visto il mio puntino?» chiese Lina. «No, ma ti aiuto a cercarlo!» rispose la lumaca.'],
+  ['🌼','Cerca di qua, cerca di là… Eccolo! Il puntino era sopra una margherita gialla.'],
+  ['🐞💛🐌','Lina rimise il puntino al suo posto e abbracciò la lumaca. «Grazie, amica mia!» Fine.']]},
+ {t:'Orsetto non ha sonno',c:'#cfd8ff',p:[
+  ['🐻🌙','È sera nel bosco. La luna è alta nel cielo, ma Orsetto non ha proprio sonno.'],
+  ['🦉','«Gufo, perché tu stai sveglio di notte?» chiede Orsetto. «Perché io dormo di giorno!» risponde il gufo.'],
+  ['⭐✨⭐','Orsetto guarda le stelle e le conta: una, due, tre… sono tantissime!'],
+  ['🎵','Mamma Orsa si siede vicino a lui e gli canta una ninna nanna dolce dolce.'],
+  ['😴','Orsetto sbadiglia… uaaah! Chiude gli occhi e si addormenta. Buonanotte, Orsetto! Fine.']]},
+ {t:'Pio e la pioggia',c:'#ffe3b8',p:[
+  ['🐣','Il pulcino Pio esce dall\'uovo. Cip cip! Tutto è nuovo e colorato.'],
+  ['🌧️','Ma ecco che arriva la pioggia: plic, ploc, plic! Pio si bagna tutte le piume.'],
+  ['🍄','Pio trova un grande fungo rosso e si ripara sotto, come sotto un ombrello.'],
+  ['🐸','Sotto il fungo c\'è anche la rana. «Cra cra! Io la pioggia la adoro!» dice ridendo.'],
+  ['🌈','Poi smette di piovere e nel cielo spunta l\'arcobaleno. «Che bello!» dice Pio. Fine.']]},
+ {t:'Il pesciolino curioso',c:'#bfeefa',p:[
+  ['🐟','Nel mare blu vive Bolla, un pesciolino arancione molto curioso.'],
+  ['🐙','Bolla incontra il polpo. «Quante braccia hai?» «Otto!» risponde il polpo, e lo saluta con tutte.'],
+  ['🐢','Poi incontra la tartaruga, che nuota piano piano. «Dove vai?» «A casa, ma senza fretta!»'],
+  ['🐚','Bolla trova una conchiglia e ci mette l\'orecchio: dentro si sente il mare!'],
+  ['🐟💤','Stanco e felice, Bolla torna nella sua alga e fa un pisolino. Fine.']]}];
+
+/* gioco a scelta */
+const GAMES={
+ colori(){const o=pick(COLORS,3),k=o[R(3)];return{say:`Tocca il colore ${k.n}`,top:`<div class="ptxt">Tocca il colore<br><span style="color:${k.c};-webkit-text-stroke:1px rgba(0,0,0,.25)">${k.n.toUpperCase()}</span></div>`,ch:o.map(x=>({h:'',bg:x.c,ok:x===k,l:x.n})),win:`È ${k.a}${k.n}!`}},
+ animali(){const o=pick(ANIMALS,3),k=o[R(3)];return{say:`Dov'è ${k.a}${k.n}?`,top:`<div class="ptxt">Dov'è ${k.a}${k.n}?</div>`,ch:o.map(x=>({h:x.e,ok:x===k,l:x.n})),win:`${cap(k.a+k.n)} fa ${k.s}!`}},
+ contiamo(){const n=1+R(5),t=THINGS[R(THINGS.length)],o=shuf([n,...pick([1,2,3,4,5].filter(x=>x!==n),2)]);return{n,say:`${t.q} ${t.p} ci sono?`,top:`<div class="ptxt">${t.q} ${t.p}?</div><div class="row" id="cnt">${Array(n).fill(`<span>${t.e}</span>`).join('')}</div>`,ch:o.map(x=>({h:String(x),ok:x===n,l:W[x]})),win:`${cap(W[n])}!`}},
+ forme(){const o=pick(SHAPES,3),k=o[R(3)];return{say:`Dov'è ${k.a}${k.n}?`,top:`<div class="ptxt">Dov'è ${k.a}${k.n}?</div>`,ch:o.map(x=>({h:`<svg viewBox="0 0 100 100" fill="${x.c}" aria-hidden="true">${x.p}</svg>`,ok:x===k,l:x.n})),win:`È ${k.a}${k.n}!`}}};
+let cur=null,rnd=null,busy=false,counted=0;
+function nextRound(){busy=false;counted=0;rnd=GAMES[cur]();$('#pr').innerHTML=rnd.top;$('#ch').innerHTML=rnd.ch.map((c,i)=>`<button class="ch${c.bg?' col':''}" data-c="${i}" aria-label="${esc(c.l)}"${c.bg?` style="background:${c.bg}"`:''}>${c.h}</button>`).join('');setTimeout(()=>say(rnd.say),250)}
+$('#ch').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||busy)return;const c=rnd.ch[+b.dataset.c];
+ if(c.ok){busy=true;b.classList.add('ok');addStar();confetti();say(PRAISE[R(PRAISE.length)]+' '+rnd.win);setTimeout(()=>{if(cur&&location.hash.slice(1)===cur)nextRound()},2400)}
+ else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');say('Riprova!')}});
+$('#pr').addEventListener('click',e=>{const s=e.target.closest('#cnt span');if(!s||s.classList.contains('cnt'))return;s.classList.add('cnt');counted++;say(W[counted]||'')});
+$('#rep').addEventListener('click',()=>rnd&&say(rnd.say));
+
+/* memory */
+let mem=[],open=[],mlock=false,found=0;
+function newMem(){const a=pick(ANIMALS,3);mem=shuf([...a,...a]).map(x=>({x,up:false,done:false}));open=[];found=0;mlock=false;drawMem()}
+function drawMem(){$('#mgrid').innerHTML=mem.map((m,i)=>`<button class="mc${m.up||m.done?' up':''}${m.done?' done':''}" data-i="${i}" aria-label="Carta ${i+1}">${m.up||m.done?m.x.e:'?'}</button>`).join('')}
+$('#mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||mlock)return;const i=+b.dataset.i,m=mem[i];if(m.up||m.done)return;
+ m.up=true;say(m.x.a+m.x.n);open.push(i);drawMem();
+ if(open.length<2)return;mlock=true;const[a,c]=open;
+ if(mem[a].x===mem[c].x)setTimeout(()=>{mem[a].done=mem[c].done=true;open=[];mlock=false;found++;drawMem();if(found===3){addStar();confetti();say('Bravissima! Hai trovato tutte le coppie!')}else say('Una coppia!')},600);
+ else setTimeout(()=>{mem[a].up=mem[c].up=false;open=[];mlock=false;drawMem()},1200)});
+$('#memnew').addEventListener('click',()=>{say('Si ricomincia!');newMem()});
+
+/* storie */
+let sI=0,sP=0;
+$('#slist').innerHTML=STORIES.map((s,i)=>`<button class="sc" data-s="${i}"><span class="em" style="background:${s.c}">${s.p[0][0]}</span><b>${esc(s.t)}</b></button>`).join('');
+$('#slist').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;say(STORIES[+b.dataset.s].t);go('story-'+b.dataset.s)});
+function drawPage(){const s=STORIES[sI],p=s.p[sP],last=sP===s.p.length-1;$('#scene').style.background=s.c;$('#scene').textContent=p[0];$('#stxt').textContent=p[1];$('#pg').textContent=`${sP+1} / ${s.p.length}`;$('#prev').disabled=sP===0;$('#next').textContent=last?'🏁':'▶';$('#next').setAttribute('aria-label',last?'Fine':'Avanti');say(p[1])}
+$('#prev').addEventListener('click',()=>{if(sP>0){sP--;drawPage()}});
+$('#next').addEventListener('click',()=>{if(sP<STORIES[sI].p.length-1){sP++;drawPage()}else{addStar();confetti();say('Che bella storia!');setTimeout(()=>go('stories'),1200)}});
+$('#sread').addEventListener('click',()=>say(STORIES[sI].p[sP][1]));
+
+/* video */
+let vids=LS.get('pp_videos',[]);if(!Array.isArray(vids))vids=[];
+const IDRE=/^[\w-]{11}$/;
+vids=vids.filter(v=>v&&IDRE.test(v.id));
+let curV=null;
+const PAL=['#ff6b5b','#19a99d','#3d7bff','#9b59f5','#ff9416','#e2508f'];
+function ytId(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:(IDRE.test(u)?u:null)}
+function saveV(){LS.set('pp_videos',vids)}
+function drawVideos(){const g=$('#vgrid');$('#vempty').hidden=vids.length>0;
+ g.innerHTML=vids.map((v,i)=>`<button class="vc" data-v="${i}"><span class="th" style="background:${PAL[i%PAL.length]}">▶${framed?'':`<img alt="" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg">`}</span><span class="vt">${esc(v.t)}</span></button>`).join('');
+ g.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>im.remove()))}
+$('#vgrid').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;curV=vids[+b.dataset.v];say(curV.t);go('player')});
+function openPlayer(){$('#vtitle').textContent=curV.t;
+ if(framed){$('#vbox').outerHTML='<div id="vbox" class="note">In questa anteprima i video non si possono aprire. Funzionano nell\'app installata sul telefono (vedi le istruzioni).</div>';return}
+ const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${curV.id}?rel=0&modestbranding=1&playsinline=1&autoplay=1&iv_load_policy=3`;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title=curV.t;$('#vbox').replaceChildren(f)}
+
+/* area genitori */
+let parentOK=false,holdT=null;
+const lockB=$('#lock');
+const stopHold=()=>{clearTimeout(holdT);lockB.classList.remove('hold')};
+lockB.addEventListener('pointerdown',()=>{lockB.classList.add('hold');holdT=setTimeout(()=>{stopHold();openGate()},1500)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>lockB.addEventListener(ev,stopHold));
+lockB.addEventListener('contextmenu',e=>e.preventDefault());
+let gAns=0;
+function openGate(){const a=3+R(7),b=3+R(7);gAns=a+b;const opts=shuf([gAns,gAns+1+R(3),gAns-1-R(3)]);$('#gq').textContent=`${a} + ${b} = ?`;$('#gb').innerHTML=opts.map(o=>`<button data-g="${o}">${o}</button>`).join('');$('#gate').hidden=false}
+$('#gb').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;$('#gate').hidden=true;if(+b.dataset.g===gAns){parentOK=true;go('parent')}});
+$('#gx').addEventListener('click',()=>{$('#gate').hidden=true});
+function drawParent(){$('#vlist').innerHTML=vids.length?vids.map((v,i)=>`<li><span>${esc(v.t)}</span><button class="mini" data-up="${i}" aria-label="Sposta su"${i?'':' disabled'}>⬆</button><button class="mini" data-del="${i}" aria-label="Elimina">✕</button></li>`).join(''):'<li><span>Nessun video ancora.</span></li>';$('#exp').value=JSON.stringify(vids)}
+$('#vadd').addEventListener('click',()=>{const id=ytId($('#vurl').value),t=$('#vname').value.trim();const m=$('#vmsg');
+ if(!id){m.textContent='Link non riconosciuto: copia il link da YouTube con «Condividi».';return}
+ if(vids.some(v=>v.id===id)){m.textContent='Questo video è già nella lista.';return}
+ vids.push({id,t:t||'Video '+(vids.length+1)});saveV();$('#vurl').value='';$('#vname').value='';m.textContent='Video aggiunto ✓';drawParent()});
+$('#vlist').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),u=e.target.closest('[data-up]');
+ if(d){vids.splice(+d.dataset.del,1)}else if(u){const i=+u.dataset.up;if(i>0)[vids[i-1],vids[i]]=[vids[i],vids[i-1]]}else return;saveV();drawParent()});
+$('#cpy').addEventListener('click',()=>{const t=$('#exp');const ok=()=>{$('#imsg').textContent='Codice copiato ✓'};try{navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();$('#imsg').textContent='Seleziona il testo e copialo a mano.'})}catch(e){t.select()}});
+$('#impb').addEventListener('click',()=>{const m=$('#imsg');let arr;try{arr=JSON.parse($('#imp').value)}catch(e){m.textContent='Codice non valido.';return}
+ if(!Array.isArray(arr)){m.textContent='Codice non valido.';return}let n=0;
+ for(const v of arr){if(v&&IDRE.test(v.id)&&!vids.some(x=>x.id===v.id)){vids.push({id:v.id,t:String(v.t||'Video').slice(0,80)});n++}}
+ saveV();$('#imp').value='';m.textContent=`Importati ${n} video ✓`;drawParent()});
+let rstArm=false;
+$('#rst').addEventListener('click',()=>{const b=$('#rst');if(!rstArm){rstArm=true;b.textContent='Tocca di nuovo per confermare';setTimeout(()=>{rstArm=false;b.textContent='⭐ Azzera stelline'},3000);return}rstArm=false;stars=0;LS.set('pp_stars',0);drawStars();b.textContent='⭐ Azzera stelline'});
+
+/* navigazione */
+$('#tiles').innerHTML=TILES.map(t=>`<button class="tile" data-go="${t.id}" style="background:${t.c}"><span class="em">${t.e}</span><b>${t.t}</b></button>`).join('');
+$('#tiles').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;say(TILES.find(t=>t.id===b.dataset.go).t);go(b.dataset.go)});
+$('#homeb').addEventListener('click',()=>go('home'));
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);$('#homeb').hidden=id==='home';window.scrollTo(0,0)}
+function go(id){if(location.hash.slice(1)===id)route();else location.hash=id}
+function route(){let h=location.hash.slice(1)||'home';
+ if(h!=='player'){const vb=$('#vbox');if(vb)vb.outerHTML='<div id="vbox" class="vbox"></div>'}
+ if(h!=='parent')parentOK=false;
+ if(!GAMES[h])cur=null;
+ if(GAMES[h]){cur=h;show('game');nextRound();return}
+ if(h==='memory'){newMem();show('mem');return}
+ if(h==='stories'){show('stories');return}
+ const sm=h.match(/^story-(\d+)$/);if(sm&&STORIES[+sm[1]]){sI=+sm[1];sP=0;show('story');drawPage();return}
+ if(h==='videos'){drawVideos();show('videos');return}
+ if(h==='player'&&curV){show('player');openPlayer();return}
+ if(h==='parent'&&parentOK){drawParent();show('parent');return}
+ if(h==='player'){location.replace('#videos');return}
+ hush();show('home')}
+window.addEventListener('hashchange',route);
+drawStars();route();
+if('serviceWorker' in navigator&&!framed&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
